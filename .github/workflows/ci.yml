@@ -102,6 +102,10 @@ jobs:
       - name: Check configuration
         run: |
           test -n "$OPENAI_API_KEY" || { echo "::error::Add the OPENAI_API_KEY secret"; exit 1; }
+          case "$OPENAI_API_KEY" in
+            sk-*) ;;
+            *) echo "::error::OPENAI_API_KEY doesn't start with 'sk-': re-paste the whole key"; exit 1 ;;
+          esac
           test -n "$OPENAI_MODEL" || { echo "::error::Add the OPENAI_MODEL variable"; exit 1; }
           test -n "$OPENAI_EMBEDDING_MODEL" || { echo "::error::Add OPENAI_EMBEDDING_MODEL"; exit 1; }
       - name: Run evals (real AI)
