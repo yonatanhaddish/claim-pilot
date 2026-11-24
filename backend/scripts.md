@@ -52,6 +52,14 @@ To add one: create a new file with a later timestamp. Never edit an applied one.
 Alternative without Python: paste each file, in order, into Supabase dashboard > SQL Editor.
 (The migrate script records what it applied; the SQL editor does not.)
 
+## Reset claim data (cannot be undone)
+```bash
+python -m scripts.reset_data          # dry run: shows row counts
+python -m scripts.reset_data --yes    # deletes all claims + their history; claim numbers restart at CP-10001
+```
+Keeps logins, insured policies and policy documents. The only code that bypasses the
+append-only audit log (trigger off and on again inside one transaction).
+
 ## Change the demo password
 ```bash
 python -m scripts.set_demo_password   # sets both demo logins to DEMO_USER_PASSWORD, then test-logs in
