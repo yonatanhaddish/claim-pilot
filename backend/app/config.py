@@ -56,6 +56,12 @@ class Settings(BaseSettings):
     rag_top_k: int = 5
     rag_match_threshold: float = 0.3
 
+    # --- Cost estimates (USD per 1M tokens) ---
+    # Prices change, so they're config, not code. 0 = unknown (cost shows as 0).
+    openai_price_input_per_1m: float = 0
+    openai_price_output_per_1m: float = 0
+    openai_embedding_price_per_1m: float = 0
+
     # --- Demo data (seed script) ---
     demo_user_password: SecretStr | None = None
     demo_email_domain: str = "example.com"

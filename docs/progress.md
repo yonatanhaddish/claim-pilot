@@ -3,9 +3,9 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 5, done (awaiting "next phase")
-- **Next up:** Phase 6, full pipeline + persistence + telemetry (`POST /claims`, save extraction/rules/findings, audit events, token and cost logging, role checks in API code)
-- **Blockers / needs user action:** none. Change the weak demo password before Phase 9.
+- **Current phase:** Phase 6, done (awaiting "next phase")
+- **Next up:** Phase 7, frontend (Next.js): login, claim queue, claim detail with evidence highlighting, cited findings, review/approve, metrics page
+- **Blockers / needs user action:** turn OFF public sign-ups in Supabase (Authentication > Sign In / Providers) — any signed-up user now gets an adjuster profile and could create claims that spend API credit. Change the weak demo password before Phase 9.
 - **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker
@@ -16,7 +16,7 @@
 | 3 | PII masking + structured extraction | done |
 | 4 | Deterministic rule checks | done |
 | 5 | Policy RAG with citations | done |
-| 6 | Full pipeline + persistence + telemetry | not started |
+| 6 | Full pipeline + persistence + telemetry | done |
 | 7 | Frontend (Next.js) | not started |
 | 8 | Evaluation + CI quality gate | not started |
 | 9 | Deployment | not started |
@@ -73,7 +73,42 @@
 - [x] Done-when: rear-end claim → CP-AUTO 7.2 with valid citation; unrelated claim → nothing above threshold
 - [x] Commit
 
+## Phase 6 checklist
+- [x] Migration 0700: `policy_findings`, `llm_calls` (telemetry), `claims.policy_status`, RLS for both
+- [x] `pipeline.py`: mask → extract → policy lookup → rules → RAG findings → save, in a savepoint; any failure → `needs_manual_review` with the reason
+- [x] `telemetry.py`: per-call tokens / latency / cost (prices from env) / prompt version; `GET /metrics`
+- [x] `auth.py`: Supabase JWT verified via JWKS (ES256), role from `profiles`; roles enforced in every query (`claims.py`)
+- [x] Endpoints: `POST /claims`, `POST /claims/{id}/analyze`, `GET /claims`, `GET /claims/{id}`, `POST /claims/{id}/review`, `GET /metrics`
+- [x] Integration tests through the API (fake AI, real DB + real token checks)
+- [x] Real end to end with Supabase logins (`scripts/smoke_api.py`)
+- [x] Commit
+
 ## Log
+
+### 2026-11-24: Phase 6 complete
+**Docs checked:** Supabase JWTs + signing keys. Asymmetric keys → verify locally with JWKS (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, public); check `iss = <SUPABASE_URL>/auth/v1`, `aud = authenticated`, `exp`; don't cache keys > ~10 min. The legacy HS256 secret is "no longer recommended". This project's JWKS has one **ES256** key, so no secret is needed. Added `pyjwt[crypto]==2.15.1` (+ `cryptography==50.0.2`).
+**Built:** the analysis pipeline, persistence, telemetry, auth + roles, the claims API and the human review step.
+**Design decisions:**
+- **Status model:** `analyzed` = every AI step produced validated output; rule *flags* don't change the status (they're work items). Any AI failure, or any unexpected exception, → `needs_manual_review` with `status_reason`. The analysis runs in a **savepoint**: an unexpected error rolls back the partial rows, so no half-saved analysis.
+- **Only a human approves:** `approve` exists only on `POST /claims/{id}/review`. An adjuster can't approve a claim with an open `senior_review` flag (supervisor must). Approving a `needs_manual_review` claim needs a note. Approved = final (409).
+- **Edits don't overwrite the AI:** an edit saves a new `extractions` row (`model='human'`), re-runs the rules, and logs before/after values in `review_events`. (`extractions.created_at` now defaults to `clock_timestamp()` so "latest" is well defined inside one transaction.)
+- **Roles in code, mirroring RLS:** the backend's DB user bypasses RLS, so every query filters (supervisor: all; adjuster: `assigned_to = me`). Invisible claims return **404**, not 403 (no existence leak). The role comes from `profiles`, never from the token. Anonymous Supabase sessions are rejected.
+- **Tokens from failed calls are counted:** `LLMOutputError` now carries the call's usage, so bad-JSON or refusal attempts show up in cost.
+- `/claims/extract` (the Phase 3 preview) now requires login: it spends API credit.
+- `GET /metrics` is supervisor-only (cost data). `llm_calls` is supervisor-only under RLS too.
+
+**Verified:** ruff clean; pytest 220 passed (174 unit + 46 DB, incl. 19 API integration tests with real token verification against a local ES256 key). The test project now keeps fake-embedded policy chunks committed (ingested once per run, idempotent).
+Real end to end (`scripts/smoke_api.py`: Supabase password login → real JWT → API in-process → main DB → `gpt-6-luna`):
+- no token → 401; the adjuster sees CP-DEMO-001/002; the supervisor sees all 3; the adjuster gets 403 on `/metrics`.
+- CP-DEMO-001 analyzed, no flags, cites G3.1 / 7.2 / 4.1 / 9.1. CP-DEMO-002 → `priority_handling` (injury), cites 3.1 Accident Benefits. CP-DEMO-003 → `verify` (date unknown), cites G3.2 / 7.3 / E2.
+- **~$0.00086 per claim** (~4.3k tokens), **~13 s** per analysis (two sequential LLM calls of ~6 s + embedding ~0.9 s).
+
+**Known limits / follow-ups:**
+- ~13 s synchronous request, holding a DB transaction during the LLM calls. Fine for a demo; Phase 7 shows progress. The upgrade path is a background job (`status=new` → worker → `analyzed`) and a connection pool.
+- If an unexpected error happens mid-analysis, that run's telemetry rows roll back with it (the calls' cost isn't recorded).
+- Policy findings aren't re-run after an adjuster edit (they cost money); rules are.
+- DB integration tests take ~2.5 min: each query is a round trip to the remote test project.
+
 
 ### 2026-11-24: Phase 5 complete
 **Docs checked:** OpenAI embeddings guide + API reference. `text-embedding-3-small` still defaults to 1536 dims (matches the DB column). Max 2048 inputs / 300k tokens per request; usage in `usage.prompt_tokens`; not deprecated. SDK `embeddings.create(model, input, dimensions, encoding_format)` confirmed in openai 3.58.0.

@@ -1,0 +1,106 @@
+"""Request/response shapes for the claims API.
+
+These become the OpenAPI schema at /docs, and in Phase 7 the frontend's
+TypeScript types are generated from that schema.
+"""
+
+from datetime import date, datetime
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+ClaimStatus = Literal["new", "analyzed", "needs_manual_review", "in_review", "approved"]
+
+
+class CreateClaimRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=10_000, description="Raw claim description.")
+    channel: Literal["web", "voice"] = "web"
+    assigned_to: UUID | None = Field(
+        default=None,
+        description="Supervisors only. Adjusters' new claims are assigned to themselves.",
+    )
+
+
+class ReviewRequest(BaseModel):
+    action: Literal["edit", "approve"]
+    field_edits: dict[str, Any] = Field(
+        default_factory=dict,
+        description='For "edit": field name → corrected value, '
+        'e.g. {"date_of_loss": "2026-11-20"}.',
+    )
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class ClaimSummary(BaseModel):
+    id: UUID
+    claim_number: str
+    channel: str
+    status: ClaimStatus
+    status_reason: str | None
+    policy_status: str | None
+    assigned_to: UUID | None
+    flag_count: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class InsuredPolicyOut(BaseModel):
+    policy_number: str
+    effective_from: date
+    effective_to: date
+    vehicle_year: int | None
+    vehicle_make: str | None
+    vehicle_model: str | None
+
+
+class ExtractionOut(BaseModel):
+    fields: dict[str, Any]  # a ClaimExtraction with real values restored
+    model: str  # 'human' when the latest version is an adjuster's edit
+    prompt_version: str
+    edited_by_adjuster: bool
+    created_at: datetime
+
+
+class RuleResultOut(BaseModel):
+    rule_id: str
+    outcome: Literal["pass", "flag", "skipped"]
+    message: str
+    action: str | None
+
+
+class PolicyFindingOut(BaseModel):
+    citation: str
+    section_title: str
+    quote: str
+    relevance: str
+    adjuster_check: str
+    similarity: float
+
+
+class EventOut(BaseModel):
+    action: str
+    actor_id: UUID | None  # None = the system
+    before: dict[str, Any] | None
+    after: dict[str, Any] | None
+    created_at: datetime
+
+
+class TelemetryOut(BaseModel):
+    calls: int
+    tokens_in: int
+    tokens_out: int
+    latency_ms: int
+    cost_usd: float
+
+
+class ClaimDetail(ClaimSummary):
+    raw_text: str
+    masked_text: str | None
+    insured_policy: InsuredPolicyOut | None
+    extraction: ExtractionOut | None
+    rule_results: list[RuleResultOut]
+    flags: list[RuleResultOut]  # only the flagged ones, most urgent first
+    policy_findings: list[PolicyFindingOut]
+    events: list[EventOut]
+    telemetry: TelemetryOut

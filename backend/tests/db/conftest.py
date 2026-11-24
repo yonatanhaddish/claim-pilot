@@ -48,6 +48,18 @@ def migrated(test_database_url: str) -> str:
     return test_database_url
 
 
+@pytest.fixture(scope="session")
+def policies_ingested(migrated: str) -> str:
+    """Policy documents with FakeEmbedder vectors, COMMITTED once (the test project
+    exists only for tests). Re-runs skip unchanged sections, so this is cheap."""
+    from app.llm import FakeEmbedder
+    from app.rag.ingest import ingest_documents, load_documents
+
+    with psycopg.connect(migrated) as conn:
+        ingest_documents(conn, load_documents(), FakeEmbedder())
+    return migrated
+
+
 @pytest.fixture
 def db(migrated: str) -> Iterator[psycopg.Connection]:
     """A connection whose work is rolled back after each test."""

@@ -54,5 +54,5 @@ class FakeProvider:
         if isinstance(item, Exception):
             raise item
         if isinstance(item, str):
-            raise LLMOutputError("Output is not valid JSON", raw=item)
+            raise LLMOutputError("Output is not valid JSON", raw=item, usage=usage)
         return item, usage

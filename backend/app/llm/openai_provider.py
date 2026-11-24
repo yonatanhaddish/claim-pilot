@@ -72,18 +72,18 @@ class OpenAIProvider:
 
         if response.status != "completed":
             detail = getattr(response.incomplete_details, "reason", None) or response.status
-            raise LLMOutputError(f"Response incomplete: {detail}")
+            raise LLMOutputError(f"Response incomplete: {detail}", usage=usage)
 
         for item in response.output or []:
             for part in getattr(item, "content", None) or []:
                 if getattr(part, "type", None) == "refusal":
-                    raise LLMOutputError(f"Model refused: {part.refusal}")
+                    raise LLMOutputError(f"Model refused: {part.refusal}", usage=usage)
 
         raw = response.output_text
         try:
             data = json.loads(raw)
         except json.JSONDecodeError as exc:
-            raise LLMOutputError(f"Output is not valid JSON: {exc}", raw=raw) from exc
+            raise LLMOutputError(f"Output is not valid JSON: {exc}", raw=raw, usage=usage) from exc
         if not isinstance(data, dict):
-            raise LLMOutputError("Output JSON is not an object", raw=raw)
+            raise LLMOutputError("Output JSON is not an object", raw=raw, usage=usage)
         return data, usage

@@ -136,6 +136,8 @@ def extract_claim(
             problem = _summarize_validation_error(exc)
         except LLMError as exc:  # includes LLMOutputError (bad JSON, refusal, cut off)
             problem = str(exc)
+            if getattr(exc, "usage", None):  # unusable output still cost tokens
+                result.usages.append(exc.usage)
         else:
             errors = evidence_errors(extraction, masked.masked_text)
             if not errors:

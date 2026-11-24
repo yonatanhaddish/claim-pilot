@@ -189,6 +189,8 @@ def draft_findings(
             output = PolicyFindingsOutput.model_validate(data)
         except (ValidationError, LLMError) as exc:
             problem = str(exc)
+            if getattr(exc, "usage", None):  # unusable output still cost tokens
+                answer.usages.append(exc.usage)
             message = f"{first_message}\n\nYour previous answer failed: {problem}"
             continue  # keeps any findings from an earlier attempt
 

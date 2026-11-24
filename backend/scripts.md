@@ -63,6 +63,13 @@ Needs DATABASE_URL. With `LLM_PROVIDER=openai` it uses real embeddings (needs OP
 Ingesting with `fake` stores bag-of-words vectors: fine for offline tests, useless for real search.
 After switching to `openai`, run ingest again: the model name is part of the hash, so it re-embeds.
 
+## API end to end (real logins, real DB, configured AI)
+```bash
+python -m scripts.smoke_api   # logs in as the demo users, checks roles, analyzes new demo claims, prints /metrics
+```
+To try the API in the browser: `uvicorn app.main:app --reload` → http://127.0.0.1:8000/docs →
+"Authorize" → paste an access token (from Supabase Auth login; the frontend does this in Phase 7).
+
 ## Database tests
 ```bash
 pytest tests/db -v    # needs TEST_DATABASE_URL (separate test project); skipped otherwise

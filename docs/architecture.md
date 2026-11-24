@@ -35,4 +35,8 @@ flowchart LR
 | Policy documents (`data/policies/`) | done (Phase 5) | 3 synthetic Markdown docs, `## Section <id> <title>` = one chunk |
 | Embeddings (`app/llm/embeddings.py`) | done (Phase 5) | `Embedder` protocol; `OpenAIEmbedder` (text-embedding-3-small, 1536); `FakeEmbedder` for tests |
 | RAG (`app/rag/ingest.py`, `search.py`, `answer.py`) | done (Phase 5) | idempotent ingest → PII-free query → `match_policy_chunks` (top-k + threshold) → findings with citations validated in code |
+| Pipeline (`app/pipeline.py`) | done (Phase 6) | mask → extract → policy lookup → rules → RAG → save, in a savepoint; failure → `needs_manual_review` |
+| Telemetry (`app/telemetry.py`, `llm_calls`) | done (Phase 6) | per-call tokens, latency, estimated cost, prompt version; `/metrics` |
+| Auth (`app/auth.py`) | done (Phase 6) | Supabase JWT verified via JWKS (ES256); role from `profiles`; anonymous sessions rejected |
+| Claims API (`app/api.py`, `app/claims.py`) | done (Phase 6) | create/analyze, list, detail, review (edit/approve, audit-logged), metrics; roles enforced in SQL |
 | Everything else | placeholder | see `docs/progress.md` |

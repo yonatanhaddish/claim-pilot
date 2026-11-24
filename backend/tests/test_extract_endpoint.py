@@ -3,11 +3,12 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.llm import FakeProvider
 from app.main import create_app
+from tests.conftest import logged_in
 from tests.fixtures import CLAIM_TEXT, valid_extraction
 
 
 def client_with(fake: FakeProvider, settings: Settings) -> TestClient:
-    return TestClient(create_app(settings, provider=fake))
+    return TestClient(logged_in(create_app(settings, provider=fake)))
 
 
 def test_extract_returns_restored_extraction(settings: Settings) -> None:
@@ -48,3 +49,12 @@ def test_default_fake_mode_returns_all_missing(client: TestClient) -> None:
     assert body["status"] == "ok"
     assert body["model"] == "fake-model"
     assert len(body["extraction"]["missing_information"]) == 10
+
+
+def test_extract_requires_login_infrastructure(settings: Settings) -> None:
+    # No override: without a DB / auth configured, protected endpoints refuse (503),
+    # rather than running unauthenticated.
+    client = TestClient(create_app(settings, provider=FakeProvider()))
+    assert client.post("/claims/extract", json={"text": "x"}).status_code == 503
+    assert client.get("/claims").status_code == 503
+    assert client.get("/health").status_code == 200  # public

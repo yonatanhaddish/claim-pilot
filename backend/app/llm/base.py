@@ -25,9 +25,13 @@ class LLMError(Exception):
 class LLMOutputError(LLMError):
     """The call worked but the output is unusable (not JSON, refusal, cut off)."""
 
-    def __init__(self, message: str, raw: str | None = None) -> None:
+    def __init__(
+        self, message: str, raw: str | None = None, usage: "LLMUsage | None" = None
+    ) -> None:
         super().__init__(message)
         self.raw = raw
+        # The call still cost tokens: keep the usage so telemetry can count it.
+        self.usage = usage
 
 
 class LLMProvider(Protocol):
