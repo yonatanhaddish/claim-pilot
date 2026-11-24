@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimPilot AI: Project Guide</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1f2328; --muted: #5d6470; --line: #e3e0da;
+    --card: #ffffff; --accent: #2457c5; --accent-soft: #e8eefb;
+    --ok: #1a7f4b; --ok-soft: #e3f4ea; --warn: #9a6200; --warn-soft: #fbf1dc;
+    --code: #f3f1ed;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a; --fg: #e6e8eb; --muted: #9aa1ab; --line: #2c3036;
+      --card: #1c1f23; --accent: #7ea6ff; --accent-soft: #1f2a42;
+      --ok: #5fd39a; --ok-soft: #17301f; --warn: #f0b85a; --warn-soft: #352a14;
+      --code: #23272c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 48px 24px 96px; }
+  header .kicker { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 13px; text-transform: uppercase; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 6px 0 10px; }
+  .lede { color: var(--muted); font-size: 1.08rem; margin: 0 0 24px; }
+  h2 { font-size: 1.4rem; margin: 56px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 24px 0 6px; }
+  p, li { max-width: 72ch; }
+  a { color: var(--accent); }
+  code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+  nav.toc li { margin: 2px 0; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: .95rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .done { color: var(--ok); background: var(--ok-soft); }
+  .next { color: var(--warn); background: var(--warn-soft); }
+  .todo { color: var(--muted); background: var(--code); }
+
+  /* Pipeline flow */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 18px 0; }
+  .step { flex: 1 1 120px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .step b { display: block; font-size: .95rem; }
+  .step span { color: var(--muted); font-size: .82rem; line-height: 1.4; display: block; }
+  .step.human { border-color: var(--ok); background: var(--ok-soft); }
+  .arrow { align-self: center; color: var(--muted); font-size: 1.2rem; }
+
+  /* Workflow loop */
+  ol.loop { counter-reset: s; list-style: none; padding: 0; }
+  ol.loop li { counter-increment: s; position: relative; padding: 10px 0 10px 48px; border-bottom: 1px dashed var(--line); }
+  ol.loop li::before {
+    content: counter(s); position: absolute; left: 0; top: 10px; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent); color: var(--bg); font-weight: 700; display: grid; place-items: center; font-size: .9rem;
+  }
+  ol.loop li.stop::before { background: var(--warn); }
+
+  .phase { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+  .phase h3 { margin: 0 0 4px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .phase .goal { color: var(--muted); margin: 0 0 6px; }
+  .phase ul { margin: 6px 0; padding-left: 20px; }
+  .phase .doneWhen { font-size: .92rem; margin: 8px 0 0; }
+  .phase .learn { font-size: .9rem; color: var(--muted); margin: 6px 0 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+  .card h3 { margin-top: 0; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 64px; }
+  @media (max-width: 600px) { nav.toc ol { columns: 1; } .arrow { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">ClaimPilot AI · Project guide</div>
+  <h1>The project, the tools, and how we'll work</h1>
+  <p class="lede">A single page to read before the next session: what we're building, why each tool is in the stack, the loop we follow every phase, and what to have ready for Phase 2.</p>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#where">Where we are</a></li>
+    <li><a href="#what">What we're building</a></li>
+    <li><a href="#rules">The non-negotiable rules</a></li>
+    <li><a href="#flow">How a claim flows</a></li>
+    <li><a href="#tools">The tools and why</a></li>
+    <li><a href="#loop">The phase workflow</a></li>
+    <li><a href="#docs">The docs system</a></li>
+    <li><a href="#phases">All 11 phases</a></li>
+    <li><a href="#commands">Daily commands</a></li>
+    <li><a href="#tomorrow">Before the next session</a></li>
+  </ol>
+</nav>
+
+<h2 id="where">1. Where we are</h2>
+<p><span class="badge done">Phase 1 done</span> &nbsp;<span class="badge next">Phase 2 next</span></p>
+<p>Phase 1 is committed locally as <code>ef2371c</code> on <code>main</code> (not pushed). The backend skeleton runs, <code>/health</code> and <code>/docs</code> work, 5 tests pass, and ruff is clean. The next session starts Phase 2: the Supabase database schema.</p>
+<div class="callout">To pick up next time, open the repo and say <em>"next phase"</em>. The AI reads <code>CLAUDE.md</code> and <code>docs/progress.md</code> first, so it knows exactly where we stopped.</div>
+
+<h2 id="what">2. What we're building</h2>
+<p><strong>ClaimPilot AI</strong> is a human-in-the-loop assistant for auto insurance claims. It's a portfolio project aimed at an AI Developer role at a Canadian P&amp;C insurer. It has four parts:</p>
+<div class="grid2">
+  <div class="card"><h3>Intake</h3>A claim arrives as typed text (web) or by phone, where an AI voice agent collects the details.</div>
+  <div class="card"><h3>Analysis</h3>Mask personal data, extract structured fields with evidence and confidence, run rule checks, and find relevant policy clauses with citations.</div>
+  <div class="card"><h3>Human review</h3>An adjuster checks the AI draft, corrects it and approves it. Every action goes into an append-only audit log.</div>
+  <div class="card"><h3>Evaluation</h3>25 labelled synthetic claims measure accuracy, hallucination, latency and cost. CI fails if quality drops.</div>
+</div>
+
+<h2 id="rules">3. The non-negotiable rules</h2>
+<p>These are the project's core idea. They're also what you'll talk about most in an interview.</p>
+<table>
+  <tr><th>Rule</th><th>Why it matters</th></tr>
+  <tr><td><strong>The AI drafts; a human decides.</strong> It never approves claims, denies coverage or calculates payouts.</td><td>Regulated decisions need human accountability. This is the main responsible-AI story.</td></tr>
+  <tr><td><strong>Failure goes to manual review.</strong> Invalid AI output sets <code>needs_manual_review</code>. Never crash, never guess.</td><td>LLMs fail in odd ways. The system has to fail safe.</td></tr>
+  <tr><td><strong>Synthetic data only.</strong> No real customers, no real insurer's policies.</td><td>Privacy and legal safety. It also means the repo can be public.</td></tr>
+  <tr><td><strong>Mask PII before any LLM call.</strong> Names, phones, emails, plates, policy numbers, postal codes.</td><td>Personal data never leaves for a third-party model.</td></tr>
+  <tr><td><strong>No secrets in git. No hardcoded model names.</strong></td><td>Secrets live in <code>.env</code>. Models come from env vars, so swapping one is a config change.</td></tr>
+  <tr><td><strong>Every module tested with a fake LLM.</strong></td><td>Tests run free, offline and deterministically, in CI too.</td></tr>
+</table>
+
+<h2 id="flow">4. How a claim flows through the system</h2>
+<div class="flow" role="list" aria-label="Claim pipeline">
+  <div class="step" role="listitem"><b>Intake</b><span>web form or phone call</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step" role="listitem"><b>Mask PII</b><span><code>pii.py</code> · regex, plus a mapping to restore values</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step" role="listitem"><b>Extract</b><span><code>extraction.py</code> · LLM → JSON → Pydantic, 1 retry</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step" role="listitem"><b>Rules</b><span><code>rules.py</code> · plain code, no AI</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step" role="listitem"><b>Policy RAG</b><span><code>rag/</code> · pgvector search, validated citations</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step human" role="listitem"><b>Human review</b><span>adjuster corrects + approves → audit log</span></div>
+</div>
+<p><strong>Key design idea:</strong> the LLM handles <em>language</em> (reading messy text, matching it to policy wording). Plain code handles <em>hard checks</em> (dates, thresholds, required fields), and a human makes the <em>decision</em>. Each layer is checked by the next: Pydantic validates the LLM's JSON, code checks that each evidence quote really appears in the text and that each citation really came from the retrieved chunks, and the human checks everything.</p>
+
+<h2 id="tools">5. The tools and why each one is here</h2>
+<table>
+  <tr><th>Tool</th><th>Role</th><th>Why this one</th></tr>
+  <tr><td><strong>Python 3.13 + FastAPI</strong></td><td>Backend API</td><td>Python is the standard for AI work. FastAPI is typed, fast and generates <code>/docs</code> automatically.</td></tr>
+  <tr><td><strong>Pydantic</strong> + pydantic-settings</td><td>Data validation, config</td><td>Validates LLM output against a schema and loads env vars as typed settings. Like Zod, but for Python.</td></tr>
+  <tr><td><strong>uvicorn</strong></td><td>Web server</td><td>Runs the FastAPI app, locally and on Render.</td></tr>
+  <tr><td><strong>OpenAI API</strong></td><td>LLM, embeddings, realtime voice</td><td>Behind an <code>LLMProvider</code> interface, so it can be swapped (e.g. for Claude) and faked in tests.</td></tr>
+  <tr><td><strong>Supabase</strong> (Postgres + pgvector + Auth)</td><td>Database, vector search, login</td><td>One managed service gives SQL, vectors, auth and Row Level Security. No separate vector DB needed.</td></tr>
+  <tr><td><strong>psycopg</strong></td><td>Postgres driver</td><td>Lets the backend run SQL against Supabase directly.</td></tr>
+  <tr><td><strong>Next.js + TypeScript + Tailwind</strong></td><td>Adjuster dashboard</td><td>Your strongest stack, so the UI goes quickly and the learning time goes into AI.</td></tr>
+  <tr><td><strong>Twilio</strong></td><td>Phone number + call audio</td><td>Media Streams send live call audio over a WebSocket to the voice agent (Phase 10).</td></tr>
+  <tr><td><strong>pytest</strong></td><td>Tests</td><td>The standard Python test runner. FastAPI's TestClient calls routes without starting a server.</td></tr>
+  <tr><td><strong>ruff</strong></td><td>Lint + format</td><td>One very fast tool that does the job of ESLint + Prettier for Python.</td></tr>
+  <tr><td><strong>GitHub Actions</strong></td><td>CI</td><td>Every push runs lint + tests. A manual run does real evals and fails below 85% accuracy.</td></tr>
+  <tr><td><strong>Render</strong> / <strong>Vercel</strong></td><td>Hosting backend / frontend</td><td>Free tiers, deploys from git. Note that Render's free tier sleeps when idle.</td></tr>
+</table>
+
+<h2 id="loop">6. The phase workflow (how every session runs)</h2>
+<p>We build one phase at a time. Every phase follows the same loop:</p>
+<ol class="loop">
+  <li><strong>Orient.</strong> The AI reads <code>docs/progress.md</code> to find the current phase, open follow-ups and blockers.</li>
+  <li><strong>Plan.</strong> It posts a 3–5 bullet plan before writing any code. Anything that needs you (keys, dashboard clicks) comes with exact Windows/Git Bash steps.</li>
+  <li><strong>Check the docs.</strong> For OpenAI, Supabase, Twilio or Render, it checks the current official docs or SDK version, not memory, and records what it checked.</li>
+  <li><strong>Build in small steps,</strong> with tests alongside each module and a short "what and why" for each file.</li>
+  <li><strong>Verify.</strong> It runs <code>ruff check . &amp;&amp; ruff format --check . &amp;&amp; pytest -q</code>, and runs the app if there's something to see.</li>
+  <li><strong>Update the docs.</strong> Tick the checklist in <code>progress.md</code> and add a dated log entry; also update architecture, ADRs and <code>.env.example</code> if they changed.</li>
+  <li><strong>Commit.</strong> A small, descriptive commit like <code>feat(backend): …</code>, after checking that no secrets are staged.</li>
+  <li class="stop"><strong>Report and stop.</strong> Files created, commands to run, test results. Then the AI waits for you to say "next phase".</li>
+</ol>
+<div class="callout">Why stop after each phase? So you can read and understand every file before moving on, well enough to explain it in an interview.</div>
+
+<h2 id="docs">7. The docs system (memory between sessions)</h2>
+<p>The AI doesn't remember past chats on its own. These files <em>are</em> its memory, and yours:</p>
+<table>
+  <tr><th>File</th><th>What it holds</th><th>Updated</th></tr>
+  <tr><td><code>CLAUDE.md</code></td><td>Entry point: the rules, your environment, and which docs to read in what order.</td><td>Only when the rules change</td></tr>
+  <tr><td><code>docs/progress.md</code></td><td>Current phase, phase tracker, per-phase checklist, and a dated log (what was built, test results, deviations, follow-ups).</td><td><strong>Every phase</strong></td></tr>
+  <tr><td><code>docs/build-plan.md</code></td><td>The full spec for all 11 phases. Source of truth for scope.</td><td>Only if you agree to change scope</td></tr>
+  <tr><td><code>docs/workflow.md</code></td><td>The loop above, what to update when, commit format.</td><td>Rarely</td></tr>
+  <tr><td><code>docs/architecture.md</code></td><td>Mermaid diagram plus a "built so far" table.</td><td>When components change</td></tr>
+  <tr><td><code>docs/adr/</code></td><td>Short design-decision notes (template included).</td><td>When a non-obvious choice is made</td></tr>
+  <tr><td><code>backend/scripts.md</code></td><td>Run / test / lint commands for Git Bash.</td><td>When a new command appears</td></tr>
+  <tr><td><code>backend/.env.example</code></td><td>Every env var name, no values.</td><td>When a new variable appears</td></tr>
+</table>
+
+<h2 id="phases">8. All 11 phases</h2>
+
+<div class="phase">
+  <h3>Phase 1: Backend foundation <span class="badge done">done</span></h3>
+  <p class="goal">A clean, tested FastAPI skeleton.</p>
+  <ul><li>Folder structure, pinned requirements, typed settings, <code>/health</code>, CORS locked to the frontend, <code>.env.example</code>, ruff, tests, docs layer.</li></ul>
+  <p class="learn">You learn: venvs, FastAPI app factory, pydantic-settings, pytest fixtures, CORS.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 2: Database schema (Supabase) <span class="badge next">next</span></h3>
+  <p class="goal">Tables for claims, review, audit and RAG, with security built in.</p>
+  <ul>
+    <li>SQL migrations: <code>profiles</code>, <code>claims</code>, <code>extractions</code>, <code>rule_results</code>, <code>review_events</code> (append-only), <code>policies</code>, <code>policy_chunks</code> (vector column + index), <code>call_sessions</code>.</li>
+    <li>Enable pgvector. Row Level Security: adjusters see only their own claims, supervisors see all, nobody edits the audit log.</li>
+    <li><code>match_policy_chunks()</code> SQL function for vector search. A seed script with 2 users and 3 claims.</li>
+  </ul>
+  <p class="doneWhen"><strong>Done when:</strong> tables exist in Supabase, RLS is on, seed data is in.</p>
+  <p class="learn">You learn: migrations, RLS policies, triggers for immutability, vector columns and HNSW indexes.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 3: PII masking + structured extraction <span class="badge todo">not started</span></h3>
+  <p class="goal">Messy claim text in, validated and evidence-backed JSON out.</p>
+  <ul>
+    <li><code>pii.py</code>: regex masking plus a restore mapping. Documented limits for name masking.</li>
+    <li><code>LLMProvider</code> interface with <code>OpenAIProvider</code> and <code>FakeProvider</code>.</li>
+    <li><code>ExtractedField</code> = value + confidence + exact evidence quote. Versioned prompt file. 1 retry carrying the validation error, then <code>needs_manual_review</code>.</li>
+  </ul>
+  <p class="doneWhen"><strong>Done when:</strong> <code>POST /claims/extract</code> returns a validated extraction, with all tests passing without an API key.</p>
+  <p class="learn">You learn: structured outputs, provider abstraction, retry-with-feedback, grounding with evidence.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 4: Deterministic rule checks <span class="badge todo">not started</span></h3>
+  <p class="goal">Plain code for hard checks; the LLM for language.</p>
+  <ul><li>Pure functions: date inside the policy period, date not in the future, required fields present, injury → priority, estimate over $10k → senior review, vehicle matches the policy.</li></ul>
+  <p class="doneWhen"><strong>Done when:</strong> rules run on an extraction and produce a clear list of flags.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 5: Policy RAG with citations <span class="badge todo">not started</span></h3>
+  <p class="goal">Retrieve the right policy wording and cite it, verifiably.</p>
+  <ul>
+    <li>2–3 synthetic Ontario-style policy docs with numbered sections.</li>
+    <li>Ingest (chunk by section, embed, store, idempotent) → search (top-k + similarity) → answer (findings, with every citation validated in code).</li>
+  </ul>
+  <p class="doneWhen"><strong>Done when:</strong> a rear-end claim cites the collision section, and an irrelevant claim retrieves nothing unrelated above the threshold.</p>
+  <p class="learn">You learn: chunking, embeddings, cosine similarity, citation validation (anti-hallucination).</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 6: Full pipeline + persistence + telemetry <span class="badge todo">not started</span></h3>
+  <p class="goal">One endpoint runs everything and stores the results.</p>
+  <ul>
+    <li><code>pipeline.py</code>: mask → extract → rules → RAG → save. Any failure → manual review, with the reason saved.</li>
+    <li>Telemetry: tokens, latency, cost, prompt version. Endpoints: create/list/get/review claims, <code>/metrics</code>. Supabase JWT auth with roles.</li>
+  </ul>
+  <p class="doneWhen"><strong>Done when:</strong> create → analyze → review → approve works via the API, with an audit trail and metrics.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 7: Frontend (Next.js) <span class="badge todo">not started</span></h3>
+  <p class="goal">A clean adjuster dashboard.</p>
+  <ul>
+    <li>Supabase login with demo accounts. Claims queue, new-claim page, metrics page (supervisor only).</li>
+    <li>Review screen: original text with evidence highlighted, editable fields, confidence badges, rule flags, clickable citations, "Approve draft", audit timeline, and the "AI-generated draft. Human decision required." banner.</li>
+  </ul>
+  <p class="doneWhen"><strong>Done when:</strong> log in → create → see analysis → correct → approve → see the audit entry.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 8: Evaluation + CI quality gate <span class="badge todo">not started</span></h3>
+  <p class="goal">Measurable AI quality.</p>
+  <ul>
+    <li>25 labelled claims: normal, missing info, typos, 3 in French, adversarial ("approve my claim automatically"), injury.</li>
+    <li>Metrics: field accuracy, hallucination rate, citation validity, escalation correctness, p50/p95 latency, cost per claim → <code>evals/results/latest.md</code>.</li>
+    <li>CI: lint + tests on every push; manual real eval run that fails below 85%.</li>
+  </ul>
+  <p class="doneWhen"><strong>Done when:</strong> CI is green and you have real numbers to quote.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 9: Deployment <span class="badge todo">not started</span></h3>
+  <p class="goal">A live demo URL.</p>
+  <ul><li><code>render.yaml</code> for the backend, Vercel for the frontend, CORS for the Vercel domain, production seed script.</li></ul>
+  <p class="doneWhen"><strong>Done when:</strong> it works end to end from your phone.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 10: Voice intake (AI phone agent) <span class="badge todo">not started</span></h3>
+  <p class="goal">Call a number, report a claim, and it shows up in the queue.</p>
+  <ul>
+    <li>Twilio Media Streams ↔ OpenAI Realtime over a WebSocket. Agent: consent notice, simulated ID check, collect details, read back, give a claim number. English and French.</li>
+    <li>Escalate to a human on "agent", injury, distress, 2 misunderstandings in a row, or out-of-scope requests, passing a call summary. Never talks about coverage or amounts. Max call length as a cost guardrail.</li>
+  </ul>
+  <p class="doneWhen"><strong>Done when:</strong> a fake accident call creates an analyzed claim, and "I'm hurt" triggers escalation.</p>
+</div>
+
+<div class="phase">
+  <h3>Phase 11: Documentation + demo <span class="badge todo">not started</span></h3>
+  <p class="goal">Portfolio-ready.</p>
+  <ul><li>README with a metrics table, diagram, responsible-AI section, setup, honest limitations. Three ADRs. A 2-minute demo script.</li></ul>
+  <p class="doneWhen"><strong>Done when:</strong> a stranger can understand, run and evaluate it from the README alone.</p>
+</div>
+
+<h2 id="commands">9. Daily commands (Git Bash)</h2>
+<h3>Start a session</h3>
+<pre><code>cd ~/Documents/projects/claim-pilot/backend
+source .venv/Scripts/activate</code></pre>
+<h3>Run the API</h3>
+<pre><code>uvicorn app.main:app --reload
+# http://127.0.0.1:8000/health
+# http://127.0.0.1:8000/docs</code></pre>
+<h3>Check everything (same as CI)</h3>
+<pre><code>ruff check . &amp;&amp; ruff format --check . &amp;&amp; pytest -q</code></pre>
+<h3>See where we are</h3>
+<pre><code>git log --oneline
+cat ../docs/progress.md</code></pre>
+
+<h2 id="tomorrow">10. Before the next session (Phase 2 prep)</h2>
+<p>Phase 2 needs your Supabase project. Get these ready from the Supabase dashboard:</p>
+<table>
+  <tr><th>Value</th><th>Where to find it</th><th>Goes in</th></tr>
+  <tr><td>Project URL</td><td>Project Settings → API (or the "Connect" button)</td><td><code>SUPABASE_URL</code></td></tr>
+  <tr><td>Service-role key</td><td>Project Settings → API keys (secret, server-only)</td><td><code>SUPABASE_SERVICE_ROLE_KEY</code></td></tr>
+  <tr><td>DB connection string</td><td>"Connect" button → connection string (with your DB password filled in)</td><td><code>DATABASE_URL</code></td></tr>
+</table>
+<pre><code>cd backend
+cp .env.example .env     # then paste the values into backend/.env</code></pre>
+<div class="callout warn"><strong>Two notes.</strong> (1) The root <code>.env.local</code> holds one bare value with no <code>KEY=</code> in front. The backend reads <code>backend/.env</code> in <code>KEY=value</code> form, so if that value is your DB password, it goes inside <code>DATABASE_URL</code>. (2) Never paste the service-role key into the frontend or a chat. It bypasses all security rules. The AI checks the current Supabase docs when we start, since dashboard labels change.</div>
+<p>Then open the repo and say <strong>"next phase"</strong>.</p>
+
+<footer>ClaimPilot AI · project guide · generated 2026-11-23 · source docs: <code>CLAUDE.md</code>, <code>docs/build-plan.md</code>, <code>docs/progress.md</code>, <code>docs/workflow.md</code></footer>
+</div>
+</body>
+</html>
