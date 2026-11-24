@@ -1,0 +1,53 @@
+"""Application settings, loaded from environment variables.
+
+Why pydantic-settings: it reads env vars (and an optional `.env` file), converts
+them to the right Python types, and fails fast at startup if a value is invalid
+(e.g. LLM_PROVIDER=gpt instead of openai|fake). One typed object replaces
+scattered `os.getenv` calls.
+
+Model names are deliberately *not* hardcoded anywhere in the code: they come
+from OPENAI_MODEL / OPENAI_EMBEDDING_MODEL / OPENAI_REALTIME_MODEL.
+"""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",  # backend/.env when running from backend/
+        env_file_encoding="utf-8",
+        extra="ignore",  # unknown env vars are not an error
+    )
+
+    # --- LLM ---
+    # "fake" = canned responses, no network, no cost. Default so tests and
+    # fresh clones work without an API key.
+    llm_provider: Literal["openai", "fake"] = "fake"
+    # SecretStr hides the value in logs/reprs: str(settings) shows '**********'.
+    openai_api_key: SecretStr | None = None
+    openai_model: str | None = None
+    openai_embedding_model: str | None = None
+    openai_realtime_model: str | None = None
+
+    # --- Database / Supabase ---
+    database_url: SecretStr | None = None
+    supabase_url: str | None = None
+    supabase_service_role_key: SecretStr | None = None
+
+    # --- Web ---
+    # Comma-separated list allowed, e.g. "http://localhost:3000,https://x.vercel.app"
+    frontend_origin: str = "http://localhost:3000"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.frontend_origin.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Cached singleton. Use as a FastAPI dependency so tests can override it."""
+    return Settings()
