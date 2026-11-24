@@ -34,9 +34,17 @@ class Settings(BaseSettings):
     openai_realtime_model: str | None = None
 
     # --- Database / Supabase ---
+    # Postgres connection string (Supabase "Connect" > session pooler, port 5432).
     database_url: SecretStr | None = None
     supabase_url: str | None = None
-    supabase_service_role_key: SecretStr | None = None
+    # New-style secret key (sb_secret_...). Replaces the legacy service_role JWT,
+    # which Supabase is deprecating by the end of 2026. Server-side only: it
+    # bypasses RLS.
+    supabase_secret_key: SecretStr | None = None
+
+    # --- Demo data (seed script) ---
+    demo_user_password: SecretStr | None = None
+    demo_email_domain: str = "example.com"
 
     # --- Web ---
     # Comma-separated list allowed, e.g. "http://localhost:3000,https://x.vercel.app"

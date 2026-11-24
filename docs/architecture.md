@@ -24,4 +24,7 @@ flowchart LR
 |---|---|---|
 | FastAPI app (`backend/app/main.py`) | done (Phase 1) | `create_app()` factory; `/health`; CORS limited to `FRONTEND_ORIGIN` |
 | Settings (`backend/app/config.py`) | done (Phase 1) | pydantic-settings; secrets as `SecretStr`; `LLM_PROVIDER` defaults to `fake` |
+| DB schema (`supabase/migrations/`) | done (Phase 2) | profiles, claims, extractions, rule_results, review_events (append-only), policies, policy_chunks (vector 1536, HNSW), call_sessions |
+| Security (RLS) | done (Phase 2) | anon: nothing · adjuster: assigned claims + child rows · supervisor: all · API roles SELECT-only; writes go via the backend |
+| Migration runner + seed (`app/migrations.py`, `app/seed.py`, `scripts/`) | done (Phase 2) | psycopg; tracked in `supabase_migrations.schema_migrations` |
 | Everything else | placeholder | see `docs/progress.md` |

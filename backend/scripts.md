@@ -30,6 +30,25 @@ pytest            # all tests; uses the fake LLM provider, no API key needed
 pytest -q -k health   # just tests whose name matches "health"
 ```
 
+## Database (Supabase)
+```bash
+python -m scripts.migrate --status   # which migrations are applied / pending
+python -m scripts.migrate            # apply pending migrations (uses DATABASE_URL)
+python -m scripts.seed               # demo users + claims (idempotent)
+```
+Migrations live in `../supabase/migrations/` and are named `<timestamp>_<name>.sql`.
+To add one: create a new file with a later timestamp. Never edit an applied one.
+
+Alternative without Python: paste each file, in order, into Supabase dashboard > SQL Editor.
+(The migrate script records what it applied; the SQL editor does not.)
+
+## Database tests
+```bash
+pytest tests/db -v    # needs TEST_DATABASE_URL (separate test project); skipped otherwise
+```
+Each test runs in a transaction that is rolled back, so the test project stays clean.
+The first run applies migrations to the test project.
+
 ## Lint / format
 ```bash
 ruff check .          # lint
