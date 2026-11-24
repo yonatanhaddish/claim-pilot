@@ -50,6 +50,12 @@ class Settings(BaseSettings):
     # Repair estimates above this (CAD) are flagged for senior review.
     senior_review_threshold_cad: float = 10_000
 
+    # --- Policy search (RAG) ---
+    # How many policy sections to retrieve per claim, and the minimum cosine
+    # similarity (0..1) for a section to count as relevant at all.
+    rag_top_k: int = 5
+    rag_match_threshold: float = 0.3
+
     # --- Demo data (seed script) ---
     demo_user_password: SecretStr | None = None
     demo_email_domain: str = "example.com"

@@ -3,9 +3,10 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 4, done (awaiting "next phase")
-- **Next up:** Phase 5, policy RAG with citations (write 2–3 synthetic policy documents, ingest with embeddings, search, cited findings)
+- **Current phase:** Phase 5, done (awaiting "next phase")
+- **Next up:** Phase 6, full pipeline + persistence + telemetry (`POST /claims`, save extraction/rules/findings, audit events, token and cost logging, role checks in API code)
 - **Blockers / needs user action:** none. Change the weak demo password before Phase 9.
+- **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker
 | # | Phase | Status |
@@ -14,7 +15,7 @@
 | 2 | Database schema (Supabase) | done |
 | 3 | PII masking + structured extraction | done |
 | 4 | Deterministic rule checks | done |
-| 5 | Policy RAG with citations | not started |
+| 5 | Policy RAG with citations | done |
 | 6 | Full pipeline + persistence + telemetry | not started |
 | 7 | Frontend (Next.js) | not started |
 | 8 | Evaluation + CI quality gate | not started |
@@ -61,7 +62,43 @@
 - [x] Tests for every rule incl. edge cases; DB tests for RLS and constraints
 - [x] Commit
 
+## Phase 5 checklist
+- [x] 3 synthetic policy documents in `data/policies/` (CP-AUTO, CP-END, CP-GUIDE; 32 sections) + README with the format and the OAP 1 reference note
+- [x] `llm/embeddings.py`: `Embedder` protocol, `OpenAIEmbedder` (batched, dimension check), `FakeEmbedder` (deterministic bag-of-words)
+- [x] `rag/ingest.py`: one chunk per section, content hash per (model + text), upsert, delete removed sections
+- [x] `rag/search.py`: PII-free query from the extraction, `match_policy_chunks`, top-k + threshold
+- [x] `rag/answer.py` + `prompts/policy_findings_v1.md`: findings with citation + verbatim quote, validated in code, 1 retry, then drop
+- [x] `scripts/ingest_policies.py`, `scripts/try_rag.py` (incl. `--search` for tuning)
+- [x] Tests: embeddings, parsing, citation validation, draft/retry/manual review (unit); ingest idempotency + search (DB)
+- [x] Done-when: rear-end claim → CP-AUTO 7.2 with valid citation; unrelated claim → nothing above threshold
+- [x] Commit
+
 ## Log
+
+### 2026-11-24: Phase 5 complete
+**Docs checked:** OpenAI embeddings guide + API reference. `text-embedding-3-small` still defaults to 1536 dims (matches the DB column). Max 2048 inputs / 300k tokens per request; usage in `usage.prompt_tokens`; not deprecated. SDK `embeddings.create(model, input, dimensions, encoding_format)` confirmed in openai 3.58.0.
+**Built:** policy documents → section chunks → embeddings in `policy_chunks` → vector search → LLM-drafted findings that code validates.
+**Design decisions:**
+- **Chunk = numbered section**, not N tokens, so a coverage clause is never cut in half and every chunk carries the id a citation needs. Embedded text = document title + section heading + body.
+- **Idempotent ingest:** hash of (embedding model + text). Re-run = 0 API calls. Changing the model re-embeds everything.
+- **Citations validated in code:** a finding survives only if its citation was actually retrieved, its quote is verbatim from *that* section, and its own wording contains no decision language (covered / denied / payout / approve...). Invalid → one retry listing the problems → dropped and recorded (`dropped`), never silently.
+- **No search without a subject:** if the incident type is unknown/"other" and there's no damage description, the query is empty → `no_relevant_policy`, no API calls. (Found in testing: a dog-bite claim's generic facts like "someone was injured" otherwise retrieved car-accident sections.)
+- **Query has no PII:** built from incident type, damage, injuries/police/other-party flags only. No name, location or policy number reaches the embedding API.
+- Threshold `RAG_MATCH_THRESHOLD=0.3`, tuned on real embeddings: claim-shaped queries score 0.33-0.52 on their relevant sections; unrelated text (pizza, dog bite, flooded basement) tops out at 0.19. Borderline: "laptop stolen from office desk" scored 0.316 on the theft checklist, just above the cut-off. The findings step can still skip it, and it's a Phase 8 eval case.
+
+**Verified:** ruff clean; pytest 188 passed (160 unit + 28 DB). Ingested into the main project: 32 sections, 2,756 tokens (~$0.0001); a second run embedded 0.
+Real runs (`gpt-6-luna` + `text-embedding-3-small`), all on attempt 1, ~1.1k tokens in / 0.2-0.5k out:
+- Demo 1 (rear-end): CP-AUTO 7.2 Collision, 4.1 Direct Compensation, CP-GUIDE G3.1, CP-AUTO 9.1; every quote verbatim. It skipped the retrieved but irrelevant theft checklist.
+- Demo 2 (side impact + injury): 7.2, G3.1, 4.1, 5.1.
+- Demo 3 (theft): G3.2 theft checklist, 7.3 Comprehensive, 9.1, E2 rental.
+- Dog bite (not an auto claim): `no_relevant_policy`, zero API cost.
+
+**Known limits / follow-ups:**
+- Two versions of the same document (e.g. CP-AUTO 2026.1 and 2026.2) would both be searchable and share citation ids. Ingest only the current version, or add version filtering when a second version exists.
+- The decision-language check is a regex: it can miss paraphrases and can reject harmless phrases. Track false positives/negatives in Phase 8 evals.
+- Home-type claims mis-typed as "weather" (e.g. a flooded basement) still retrieve weather sections; the adjuster sees it's not an auto loss. Phase 8 eval case.
+- Phase 6: persist findings (table or JSON on extractions) and log embedding tokens alongside LLM tokens.
+
 
 ### 2026-11-24: Phase 4 complete
 **Built:** 7 pure rule functions returning `RuleResult(rule_id, outcome, message, action)`. Outcome is `pass` / `flag` / `skipped`; action is `priority_handling` / `senior_review` / `verify`. `flags()` sorts the most urgent first. The threshold is configurable (`SENIOR_REVIEW_THRESHOLD_CAD`, default 10,000).

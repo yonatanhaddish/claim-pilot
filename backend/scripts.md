@@ -52,6 +52,17 @@ To add one: create a new file with a later timestamp. Never edit an applied one.
 Alternative without Python: paste each file, in order, into Supabase dashboard > SQL Editor.
 (The migrate script records what it applied; the SQL editor does not.)
 
+## Policy search (RAG)
+```bash
+python -m scripts.ingest_policies --dry-run   # parse data/policies/*.md, list sections
+python -m scripts.ingest_policies             # embed + store (re-run: only changed sections)
+python -m scripts.try_rag 1                   # demo claim 1-3 (or your own text): extraction → search → cited findings
+python -m scripts.try_rag --search "hail dented my roof"   # search only: scores vs the threshold
+```
+Needs DATABASE_URL. With `LLM_PROVIDER=openai` it uses real embeddings (needs OPENAI_EMBEDDING_MODEL).
+Ingesting with `fake` stores bag-of-words vectors: fine for offline tests, useless for real search.
+After switching to `openai`, run ingest again: the model name is part of the hash, so it re-embeds.
+
 ## Database tests
 ```bash
 pytest tests/db -v    # needs TEST_DATABASE_URL (separate test project); skipped otherwise

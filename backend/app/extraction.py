@@ -65,18 +65,18 @@ class ExtractionResult:
 _QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
 
 
-def _normalize(text: str) -> str:
+def normalize_for_match(text: str) -> str:
     """Forgive differences in case, whitespace and curly quotes, nothing else."""
     return re.sub(r"\s+", " ", text.translate(_QUOTES)).strip().casefold()
 
 
 def evidence_errors(extraction: ClaimExtraction, source_text: str) -> list[str]:
     """One message per field whose evidence is not a quote from the source text."""
-    source = _normalize(source_text)
+    source = normalize_for_match(source_text)
     errors = []
     for name in extraction.field_names():
         evidence = getattr(extraction, name).evidence
-        if evidence and _normalize(evidence) not in source:
+        if evidence and normalize_for_match(evidence) not in source:
             errors.append(
                 f"{name}.evidence is not an exact quote from the claim text: {evidence!r}"
             )

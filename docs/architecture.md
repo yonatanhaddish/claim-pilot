@@ -32,4 +32,7 @@ flowchart LR
 | Extraction (`app/extraction.py`, `prompts/extraction_v1.md`) | done (Phase 3) | validate → evidence-is-a-quote check → 1 retry → `needs_manual_review` |
 | Rules (`app/rules.py`) | done (Phase 4) | 7 pure checks → pass / flag (+ action) / skipped |
 | Insured policies (`insured_policies`, `app/policies.py`) | done (Phase 4) | looked up from the PII map's policy number, never chosen by the LLM |
+| Policy documents (`data/policies/`) | done (Phase 5) | 3 synthetic Markdown docs, `## Section <id> <title>` = one chunk |
+| Embeddings (`app/llm/embeddings.py`) | done (Phase 5) | `Embedder` protocol; `OpenAIEmbedder` (text-embedding-3-small, 1536); `FakeEmbedder` for tests |
+| RAG (`app/rag/ingest.py`, `search.py`, `answer.py`) | done (Phase 5) | idempotent ingest → PII-free query → `match_policy_chunks` (top-k + threshold) → findings with citations validated in code |
 | Everything else | placeholder | see `docs/progress.md` |
