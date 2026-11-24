@@ -1,6 +1,7 @@
 """Seed script's Auth admin API calls, tested with a fake HTTP server."""
 
 import json
+import secrets
 
 import httpx
 import pytest
@@ -8,6 +9,8 @@ import pytest
 from app.seed import DEMO_CLAIMS, DEMO_USERS, _admin_headers, ensure_auth_user, set_auth_password
 
 URL = "https://proj.supabase.co"
+# Random per run: a password-shaped literal in the repo trips secret scanners.
+FAKE_PASSWORD = secrets.token_urlsafe(16)
 
 
 def make_client(status: int, body: dict, seen: list[httpx.Request]) -> httpx.Client:
@@ -59,13 +62,13 @@ def test_demo_data_shape() -> None:
 
 def test_set_password_puts_to_the_admin_api() -> None:
     seen: list[httpx.Request] = []
-    set_auth_password(make_client(200, {}, seen), URL, "sb_secret_x", "user-1", "n3w-Passw0rd!")
+    set_auth_password(make_client(200, {}, seen), URL, "sb_secret_x", "user-1", FAKE_PASSWORD)
     assert seen[0].method == "PUT"
     assert str(seen[0].url) == f"{URL}/auth/v1/admin/users/user-1"
-    assert json.loads(seen[0].content) == {"password": "n3w-Passw0rd!"}
+    assert json.loads(seen[0].content) == {"password": FAKE_PASSWORD}
 
 
 def test_set_password_error_never_contains_the_password() -> None:
     with pytest.raises(RuntimeError) as error:
-        set_auth_password(make_client(422, {"msg": "weak"}, []), URL, "k", "u", "n3w-Passw0rd!")
-    assert "n3w-Passw0rd!" not in str(error.value)
+        set_auth_password(make_client(422, {"msg": "weak"}, []), URL, "k", "u", FAKE_PASSWORD)
+    assert FAKE_PASSWORD not in str(error.value)
