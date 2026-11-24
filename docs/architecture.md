@@ -39,4 +39,6 @@ flowchart LR
 | Telemetry (`app/telemetry.py`, `llm_calls`) | done (Phase 6) | per-call tokens, latency, estimated cost, prompt version; `/metrics` |
 | Auth (`app/auth.py`) | done (Phase 6) | Supabase JWT verified via JWKS (ES256); role from `profiles`; anonymous sessions rejected |
 | Claims API (`app/api.py`, `app/claims.py`) | done (Phase 6) | create/analyze, list, detail, review (edit/approve, audit-logged), metrics; roles enforced in SQL |
+| `GET /me`, OpenAPI export (`app/api.py`, `scripts/export_openapi.py`) | done (Phase 7) | the frontend's role lookup; schema → generated TypeScript types |
+| Frontend (`frontend/`) | done (Phase 7) | Next.js 16 + Tailwind; Supabase Auth login in the browser, all data via FastAPI with the access token; queue, new claim, review screen (evidence highlighting, edit, approve, audit), metrics |
 | Everything else | placeholder | see `docs/progress.md` |

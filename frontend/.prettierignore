@@ -1,0 +1,4 @@
+src/lib/api-schema.ts
+openapi.json
+.next
+node_modules

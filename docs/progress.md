@@ -3,9 +3,9 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 6, done (awaiting "next phase")
-- **Next up:** Phase 7, frontend (Next.js): login, claim queue, claim detail with evidence highlighting, cited findings, review/approve, metrics page
-- **Blockers / needs user action:** turn OFF public sign-ups in Supabase (Authentication > Sign In / Providers) — any signed-up user now gets an adjuster profile and could create claims that spend API credit. Change the weak demo password before Phase 9.
+- **Current phase:** Phase 7, built and checked (lint, types, tests, build). The click-through in a browser is waiting on the publishable key (see blockers).
+- **Next up:** browser check of Phase 7 (log in, create, correct, approve, see the audit entry), then Phase 8, evaluation + CI quality gate
+- **Blockers / needs user action:** paste the Supabase **publishable** key (`sb_publishable_...`) into `frontend/.env.local` (public value; never the secret key). Turn OFF public sign-ups in Supabase (Authentication > Sign In / Providers) — any signed-up user now gets an adjuster profile and could create claims that spend API credit. Change the weak demo password before Phase 9.
 - **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker
@@ -17,7 +17,7 @@
 | 4 | Deterministic rule checks | done |
 | 5 | Policy RAG with citations | done |
 | 6 | Full pipeline + persistence + telemetry | done |
-| 7 | Frontend (Next.js) | not started |
+| 7 | Frontend (Next.js) | done (browser check pending) |
 | 8 | Evaluation + CI quality gate | not started |
 | 9 | Deployment | not started |
 | 10 | Voice intake (AI phone agent) | not started |
@@ -83,7 +83,30 @@
 - [x] Real end to end with Supabase logins (`scripts/smoke_api.py`)
 - [x] Commit
 
+## Phase 7 checklist
+- [x] `frontend/` scaffolded with create-next-app 16.4.6 (TypeScript strict, Tailwind 4, App Router, ESLint, `src/`); bundled Next docs read for Cache Components, `useSearchParams`/`useParams` + Suspense, Vitest
+- [x] Login: Supabase Auth (`@supabase/supabase-js` 2.119, publishable key) in the browser; token sent to FastAPI; role from new `GET /me`
+- [x] Typed API client; types generated from the backend's OpenAPI (`scripts/export_openapi.py` → `npm run gen:api`); `/metrics` now has a response model
+- [x] `/claims` queue (status filter in the URL), `/claims/new` (examples, progress text), `/metrics` (supervisor only)
+- [x] `/claims/[id]` review screen: evidence highlighting linked both ways to the fields, masked-text toggle, confidence badges (amber < 70%), correct-fields form (only changed fields sent), rule flags, cited policy wording, approve with confirmation (note required for manual review; senior-review hint for adjusters), audit timeline, AI cost line, "AI-generated draft. Human decision required." banner
+- [x] Vitest unit tests for evidence matching and form conversion (12); backend test for `/me`
+- [x] lint + typecheck + format + `next build` clean; backend 221 tests pass
+- [ ] Browser check by hand (needs the publishable key in `frontend/.env.local`)
+- [x] Commit
+
 ## Log
+
+### 2026-11-24: Phase 7 complete (browser check pending)
+- **Built:** the Next.js dashboard in `frontend/` (see `frontend/README.md` for the page list and commands).
+- **Auth design:** the browser uses Supabase Auth ONLY to log in (publishable key, session in `localStorage`). All data goes through FastAPI with `Authorization: Bearer <access token>`, so the backend stays the single place where roles are enforced. The UI hides supervisor-only things purely as a convenience. A login without a staff profile gets 403 from `/me` and is signed out.
+- **Backend additions:** `GET /me` (id, role, email), typed `MetricsOut`, `scripts/export_openapi.py` (builds the app with the fake provider, so no keys are needed).
+- **Rendering:** with Next 16 Cache Components on (the default), pages are thin server components that wrap client components in `<Suspense>` (needed for `useSearchParams`/`useParams`). Data loads in the browser after login. No Server Actions: they would add a second backend.
+- **Evidence highlighting** uses the same forgiving match as the backend's evidence check (case, whitespace, curly quotes, nothing else). A quote that isn't found shows an amber "not found in the text" note instead of a guessed highlight.
+- **Gotcha (Windows):** Vitest fails every test with "Cannot read properties of undefined (reading 'config')" when the terminal's path starts with a lowercase `c:\` (VS Code does this): importing `vitest` loads a second copy. Fixed by using Vitest globals (`globals: true`, no `import from "vitest"` in tests).
+- **Tests:** frontend 12 unit tests; backend 221 (174 unit + 47 DB).
+- **Checked:** Next.js 16.4.6 bundled docs (`node_modules/next/dist/docs`), `@supabase/supabase-js` 2.119.2 type definitions (`signInWithPassword`, `getSession`, `onAuthStateChange`), Vitest 4.1.
+- **Follow-ups:** analysis is still synchronous (10-20 s spinner). Policy findings are not re-run after edits. Actor names in the history show a short staff id (no name lookup yet). The `frontend/AGENTS.md` comes from create-next-app and points agents to the bundled docs.
+
 
 ### 2026-11-24: Phase 6 complete
 **Docs checked:** Supabase JWTs + signing keys. Asymmetric keys → verify locally with JWKS (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, public); check `iss = <SUPABASE_URL>/auth/v1`, `aud = authenticated`, `exp`; don't cache keys > ~10 min. The legacy HS256 secret is "no longer recommended". This project's JWKS has one **ES256** key, so no secret is needed. Added `pyjwt[crypto]==2.15.1` (+ `cryptography==50.0.2`).

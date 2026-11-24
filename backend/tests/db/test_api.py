@@ -122,6 +122,14 @@ def test_valid_token_without_staff_profile_is_forbidden(
     assert response.status_code == 403
 
 
+def test_me_returns_role_from_profile(client_for: ClientFactory, env: dict) -> None:
+    client = client_for()
+    me = client.get("/me", headers=auth(env["adjuster"])).json()
+    assert me["id"] == str(env["adjuster"]) and me["role"] == "adjuster"
+    me = client.get("/me", headers=auth(env["supervisor"])).json()
+    assert me["role"] == "supervisor"
+
+
 # --- create + analyze --------------------------------------------------------------------
 
 

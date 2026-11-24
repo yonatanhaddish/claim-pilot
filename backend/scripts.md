@@ -68,7 +68,14 @@ After switching to `openai`, run ingest again: the model name is part of the has
 python -m scripts.smoke_api   # logs in as the demo users, checks roles, analyzes new demo claims, prints /metrics
 ```
 To try the API in the browser: `uvicorn app.main:app --reload` → http://127.0.0.1:8000/docs →
-"Authorize" → paste an access token (from Supabase Auth login; the frontend does this in Phase 7).
+"Authorize" → paste an access token (from Supabase Auth login; the frontend does this for you).
+
+## Frontend API types
+```bash
+python -m scripts.export_openapi   # writes frontend/openapi.json (no keys needed)
+cd ../frontend && npm run gen:api  # regenerates src/lib/api-schema.ts
+```
+Run both after changing any request/response model in `app/api_models.py` or `app/schemas.py`.
 
 ## Database tests
 ```bash

@@ -104,3 +104,37 @@ class ClaimDetail(ClaimSummary):
     policy_findings: list[PolicyFindingOut]
     events: list[EventOut]
     telemetry: TelemetryOut
+
+
+class MeOut(BaseModel):
+    """The logged-in staff user. The role comes from the profiles table, not the token."""
+
+    id: UUID
+    role: Literal["adjuster", "supervisor"]
+    email: str | None
+
+
+class StepMetricsOut(BaseModel):
+    step: str
+    model: str
+    prompt_version: str | None
+    calls: int
+    avg_latency_ms: int
+    avg_tokens_in: int
+    avg_tokens_out: int
+    total_cost_usd: float
+
+
+class MetricsOut(BaseModel):
+    claims_total: int
+    claims_by_status: dict[str, int]
+    analyzed_claims: int
+    avg_latency_ms: int
+    p50_latency_ms: int
+    p95_latency_ms: int
+    avg_cost_usd: float
+    total_cost_usd: float
+    avg_tokens_per_claim: int
+    analysis_runs: int
+    manual_review_rate: float
+    by_step: list[StepMetricsOut]

@@ -13,7 +13,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app import claims as claims_store
-from app.api_models import ClaimDetail, ClaimStatus, ClaimSummary, CreateClaimRequest, ReviewRequest
+from app.api_models import (
+    ClaimDetail,
+    ClaimStatus,
+    ClaimSummary,
+    CreateClaimRequest,
+    MeOut,
+    MetricsOut,
+    ReviewRequest,
+)
 from app.auth import AuthError, CurrentUser, load_user
 from app.db import get_db
 from app.pipeline import AnalysisServices, analyze_claim, create_claim
@@ -113,7 +121,13 @@ def review(claim_id: UUID, body: ReviewRequest, user: User, conn: Db, svc: Servi
     return claims_store.get_claim_detail(conn, user, claim_id)
 
 
-@router.get("/metrics", tags=["meta"])
+@router.get("/me", response_model=MeOut, tags=["meta"])
+def me(user: User) -> MeOut:
+    """Who is logged in, and their role (the frontend uses it to show/hide supervisor pages)."""
+    return MeOut(id=user.id, role=user.role, email=user.email)
+
+
+@router.get("/metrics", response_model=MetricsOut, tags=["meta"])
 def get_metrics(user: User, conn: Db) -> dict:
     """Latency, cost per claim, manual-review rate. Supervisors only."""
     if not user.is_supervisor:

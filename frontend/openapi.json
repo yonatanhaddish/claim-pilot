@@ -1,0 +1,1779 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ClaimPilot AI",
+    "description": "Human-in-the-loop auto claims assistant. AI drafts; a human decides.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Health",
+        "description": "Liveness check used by Render and uptime pings. No DB/LLM calls.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/claims/extract": {
+      "post": {
+        "tags": [
+          "claims"
+        ],
+        "summary": "Extract",
+        "description": "Preview only: mask PII and extract fields, without saving anything.\n\nLogin required (it spends API credit). Always returns 200:\n\"needs_manual_review\" is a normal outcome, not an error.",
+        "operationId": "extract_claims_extract_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/claims": {
+      "post": {
+        "tags": [
+          "claims"
+        ],
+        "summary": "Create And Analyze",
+        "description": "Create a claim and run the full AI analysis. The AI drafts; it never approves.\n\nReturns 201 even when the analysis ends in needs_manual_review: that's a\nnormal outcome, with the reason in `status_reason`.",
+        "operationId": "create_and_analyze_claims_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClaimRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "claims"
+        ],
+        "summary": "List Claims",
+        "description": "Claims the user may see, newest first.",
+        "operationId": "list_claims_claims_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "new",
+                    "analyzed",
+                    "needs_manual_review",
+                    "in_review",
+                    "approved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimSummary"
+                  },
+                  "title": "Response List Claims Claims Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/claims/{claim_id}/analyze": {
+      "post": {
+        "tags": [
+          "claims"
+        ],
+        "summary": "Reanalyze",
+        "description": "(Re)run the analysis, e.g. for a seeded claim or after an AI outage.",
+        "operationId": "reanalyze_claims__claim_id__analyze_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "claim_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Claim Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/claims/{claim_id}": {
+      "get": {
+        "tags": [
+          "claims"
+        ],
+        "summary": "Get Claim",
+        "description": "Everything about one claim: extraction, flags, cited policy wording, audit trail.",
+        "operationId": "get_claim_claims__claim_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "claim_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Claim Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/claims/{claim_id}/review": {
+      "post": {
+        "tags": [
+          "claims"
+        ],
+        "summary": "Review",
+        "description": "The human decision step: correct fields (\"edit\") or \"approve\". Audit-logged.",
+        "operationId": "review_claims__claim_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "claim_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Claim Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "claims",
+          "meta"
+        ],
+        "summary": "Me",
+        "description": "Who is logged in, and their role (the frontend uses it to show/hide supervisor pages).",
+        "operationId": "me_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "claims",
+          "meta"
+        ],
+        "summary": "Get Metrics",
+        "description": "Latency, cost per claim, manual-review rate. Supervisors only.",
+        "operationId": "get_metrics_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ClaimDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "claim_number": {
+            "type": "string",
+            "title": "Claim Number"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "analyzed",
+              "needs_manual_review",
+              "in_review",
+              "approved"
+            ],
+            "title": "Status"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "policy_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Status"
+          },
+          "assigned_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
+          "flag_count": {
+            "type": "integer",
+            "title": "Flag Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "masked_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Masked Text"
+          },
+          "insured_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InsuredPolicyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extraction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtractionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_results": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResultOut"
+            },
+            "type": "array",
+            "title": "Rule Results"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResultOut"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "policy_findings": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyFindingOut"
+            },
+            "type": "array",
+            "title": "Policy Findings"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "telemetry": {
+            "$ref": "#/components/schemas/TelemetryOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "claim_number",
+          "channel",
+          "status",
+          "status_reason",
+          "policy_status",
+          "assigned_to",
+          "flag_count",
+          "created_at",
+          "updated_at",
+          "raw_text",
+          "masked_text",
+          "insured_policy",
+          "extraction",
+          "rule_results",
+          "flags",
+          "policy_findings",
+          "events",
+          "telemetry"
+        ],
+        "title": "ClaimDetail"
+      },
+      "ClaimExtraction": {
+        "properties": {
+          "incident_type": {
+            "$ref": "#/components/schemas/ExtractedField_Literal__rear_end____side_impact____single_vehicle____theft____vandalism____weather____other___"
+          },
+          "date_of_loss": {
+            "$ref": "#/components/schemas/ExtractedField_date_",
+            "description": "ISO date YYYY-MM-DD."
+          },
+          "time_of_loss": {
+            "$ref": "#/components/schemas/ExtractedField_time_",
+            "description": "24-hour time HH:MM."
+          },
+          "location": {
+            "$ref": "#/components/schemas/ExtractedField_str_"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/ExtractedField_Vehicle_",
+            "description": "The claimant's own vehicle."
+          },
+          "damage_description": {
+            "$ref": "#/components/schemas/ExtractedField_str_"
+          },
+          "estimated_repair_cost": {
+            "$ref": "#/components/schemas/ExtractedField_float_",
+            "description": "Amount in CAD as a number, only if the text states one."
+          },
+          "injuries_reported": {
+            "$ref": "#/components/schemas/ExtractedField_bool_"
+          },
+          "police_report": {
+            "$ref": "#/components/schemas/ExtractedField_bool_",
+            "description": "True if police attended or a police report/occurrence number exists."
+          },
+          "other_party_involved": {
+            "$ref": "#/components/schemas/ExtractedField_bool_"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Information",
+            "description": "Names of fields whose value is null, plus other facts an adjuster would need but the text does not give."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "incident_type",
+          "date_of_loss",
+          "time_of_loss",
+          "location",
+          "vehicle",
+          "damage_description",
+          "estimated_repair_cost",
+          "injuries_reported",
+          "police_report",
+          "other_party_involved",
+          "missing_information"
+        ],
+        "title": "ClaimExtraction"
+      },
+      "ClaimSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "claim_number": {
+            "type": "string",
+            "title": "Claim Number"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "analyzed",
+              "needs_manual_review",
+              "in_review",
+              "approved"
+            ],
+            "title": "Status"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "policy_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Status"
+          },
+          "assigned_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
+          "flag_count": {
+            "type": "integer",
+            "title": "Flag Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "claim_number",
+          "channel",
+          "status",
+          "status_reason",
+          "policy_status",
+          "assigned_to",
+          "flag_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ClaimSummary"
+      },
+      "CreateClaimRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Raw claim description."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "web",
+              "voice"
+            ],
+            "title": "Channel",
+            "default": "web"
+          },
+          "assigned_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To",
+            "description": "Supervisors only. Adjusters' new claims are assigned to themselves."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "CreateClaimRequest"
+      },
+      "EventOut": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "actor_id",
+          "before",
+          "after",
+          "created_at"
+        ],
+        "title": "EventOut"
+      },
+      "ExtractRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Raw claim description."
+          },
+          "reported_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported On",
+            "description": "Date the claim was reported; used to resolve 'yesterday'."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ExtractRequest"
+      },
+      "ExtractResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "needs_manual_review"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "extraction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimExtraction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "masked_text": {
+            "type": "string",
+            "title": "Masked Text"
+          },
+          "pii_found": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Pii Found"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "tokens_in": {
+            "type": "integer",
+            "title": "Tokens In"
+          },
+          "tokens_out": {
+            "type": "integer",
+            "title": "Tokens Out"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "masked_text",
+          "pii_found",
+          "prompt_version",
+          "model",
+          "attempts",
+          "tokens_in",
+          "tokens_out",
+          "latency_ms"
+        ],
+        "title": "ExtractResponse"
+      },
+      "ExtractedField_Literal__rear_end____side_impact____single_vehicle____theft____vandalism____weather____other___": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "rear_end",
+                  "side_impact",
+                  "single_vehicle",
+                  "theft",
+                  "vandalism",
+                  "weather",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value, or null if the text does not state it."
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "0 to 1. How clearly the text supports the value."
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Exact quote copied from the claim text that supports the value. Null only when value is null."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "confidence",
+          "evidence"
+        ],
+        "title": "ExtractedField[Literal['rear_end', 'side_impact', 'single_vehicle', 'theft', 'vandalism', 'weather', 'other']]"
+      },
+      "ExtractedField_Vehicle_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Vehicle"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The value, or null if the text does not state it."
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "0 to 1. How clearly the text supports the value."
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Exact quote copied from the claim text that supports the value. Null only when value is null."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "confidence",
+          "evidence"
+        ],
+        "title": "ExtractedField[Vehicle]"
+      },
+      "ExtractedField_bool_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value, or null if the text does not state it."
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "0 to 1. How clearly the text supports the value."
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Exact quote copied from the claim text that supports the value. Null only when value is null."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "confidence",
+          "evidence"
+        ],
+        "title": "ExtractedField[bool]"
+      },
+      "ExtractedField_date_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value, or null if the text does not state it."
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "0 to 1. How clearly the text supports the value."
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Exact quote copied from the claim text that supports the value. Null only when value is null."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "confidence",
+          "evidence"
+        ],
+        "title": "ExtractedField[date]"
+      },
+      "ExtractedField_float_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value, or null if the text does not state it."
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "0 to 1. How clearly the text supports the value."
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Exact quote copied from the claim text that supports the value. Null only when value is null."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "confidence",
+          "evidence"
+        ],
+        "title": "ExtractedField[float]"
+      },
+      "ExtractedField_str_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value, or null if the text does not state it."
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "0 to 1. How clearly the text supports the value."
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Exact quote copied from the claim text that supports the value. Null only when value is null."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "confidence",
+          "evidence"
+        ],
+        "title": "ExtractedField[str]"
+      },
+      "ExtractedField_time_": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value, or null if the text does not state it."
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "0 to 1. How clearly the text supports the value."
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Exact quote copied from the claim text that supports the value. Null only when value is null."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "confidence",
+          "evidence"
+        ],
+        "title": "ExtractedField[time]"
+      },
+      "ExtractionOut": {
+        "properties": {
+          "fields": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fields"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "edited_by_adjuster": {
+            "type": "boolean",
+            "title": "Edited By Adjuster"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "model",
+          "prompt_version",
+          "edited_by_adjuster",
+          "created_at"
+        ],
+        "title": "ExtractionOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InsuredPolicyOut": {
+        "properties": {
+          "policy_number": {
+            "type": "string",
+            "title": "Policy Number"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective To"
+          },
+          "vehicle_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Year"
+          },
+          "vehicle_make": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Make"
+          },
+          "vehicle_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_number",
+          "effective_from",
+          "effective_to",
+          "vehicle_year",
+          "vehicle_make",
+          "vehicle_model"
+        ],
+        "title": "InsuredPolicyOut"
+      },
+      "MeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "adjuster",
+              "supervisor"
+            ],
+            "title": "Role"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "email"
+        ],
+        "title": "MeOut",
+        "description": "The logged-in staff user. The role comes from the profiles table, not the token."
+      },
+      "MetricsOut": {
+        "properties": {
+          "claims_total": {
+            "type": "integer",
+            "title": "Claims Total"
+          },
+          "claims_by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Claims By Status"
+          },
+          "analyzed_claims": {
+            "type": "integer",
+            "title": "Analyzed Claims"
+          },
+          "avg_latency_ms": {
+            "type": "integer",
+            "title": "Avg Latency Ms"
+          },
+          "p50_latency_ms": {
+            "type": "integer",
+            "title": "P50 Latency Ms"
+          },
+          "p95_latency_ms": {
+            "type": "integer",
+            "title": "P95 Latency Ms"
+          },
+          "avg_cost_usd": {
+            "type": "number",
+            "title": "Avg Cost Usd"
+          },
+          "total_cost_usd": {
+            "type": "number",
+            "title": "Total Cost Usd"
+          },
+          "avg_tokens_per_claim": {
+            "type": "integer",
+            "title": "Avg Tokens Per Claim"
+          },
+          "analysis_runs": {
+            "type": "integer",
+            "title": "Analysis Runs"
+          },
+          "manual_review_rate": {
+            "type": "number",
+            "title": "Manual Review Rate"
+          },
+          "by_step": {
+            "items": {
+              "$ref": "#/components/schemas/StepMetricsOut"
+            },
+            "type": "array",
+            "title": "By Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "claims_total",
+          "claims_by_status",
+          "analyzed_claims",
+          "avg_latency_ms",
+          "p50_latency_ms",
+          "p95_latency_ms",
+          "avg_cost_usd",
+          "total_cost_usd",
+          "avg_tokens_per_claim",
+          "analysis_runs",
+          "manual_review_rate",
+          "by_step"
+        ],
+        "title": "MetricsOut"
+      },
+      "PolicyFindingOut": {
+        "properties": {
+          "citation": {
+            "type": "string",
+            "title": "Citation"
+          },
+          "section_title": {
+            "type": "string",
+            "title": "Section Title"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "relevance": {
+            "type": "string",
+            "title": "Relevance"
+          },
+          "adjuster_check": {
+            "type": "string",
+            "title": "Adjuster Check"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "citation",
+          "section_title",
+          "quote",
+          "relevance",
+          "adjuster_check",
+          "similarity"
+        ],
+        "title": "PolicyFindingOut"
+      },
+      "ReviewRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "edit",
+              "approve"
+            ],
+            "title": "Action"
+          },
+          "field_edits": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Field Edits",
+            "description": "For \"edit\": field name → corrected value, e.g. {\"date_of_loss\": \"2026-11-20\"}."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "ReviewRequest"
+      },
+      "RuleResultOut": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "flag",
+              "skipped"
+            ],
+            "title": "Outcome"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "outcome",
+          "message",
+          "action"
+        ],
+        "title": "RuleResultOut"
+      },
+      "StepMetricsOut": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "avg_latency_ms": {
+            "type": "integer",
+            "title": "Avg Latency Ms"
+          },
+          "avg_tokens_in": {
+            "type": "integer",
+            "title": "Avg Tokens In"
+          },
+          "avg_tokens_out": {
+            "type": "integer",
+            "title": "Avg Tokens Out"
+          },
+          "total_cost_usd": {
+            "type": "number",
+            "title": "Total Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "model",
+          "prompt_version",
+          "calls",
+          "avg_latency_ms",
+          "avg_tokens_in",
+          "avg_tokens_out",
+          "total_cost_usd"
+        ],
+        "title": "StepMetricsOut"
+      },
+      "TelemetryOut": {
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "tokens_in": {
+            "type": "integer",
+            "title": "Tokens In"
+          },
+          "tokens_out": {
+            "type": "integer",
+            "title": "Tokens Out"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calls",
+          "tokens_in",
+          "tokens_out",
+          "latency_ms",
+          "cost_usd"
+        ],
+        "title": "TelemetryOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Vehicle": {
+        "properties": {
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year",
+            "description": "Model year, e.g. 2019."
+          },
+          "make": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Make",
+            "description": "Manufacturer, e.g. Honda."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "Model name, e.g. Civic."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "year",
+          "make",
+          "model"
+        ],
+        "title": "Vehicle"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
