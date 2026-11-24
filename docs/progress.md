@@ -5,7 +5,7 @@
 ## Current state
 - **Current phase:** Phase 8, done (awaiting "next phase")
 - **Next up:** Phase 9, deployment (Render + Vercel)
-- **Blockers / needs user action:** (optional) for the manual eval job in CI, add the repo secret `OPENAI_API_KEY` and the variables `OPENAI_MODEL`, `OPENAI_EMBEDDING_MODEL` (+ optional `OPENAI_*_PRICE_*`). Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Change the weak demo password before Phase 9.
+- **Blockers / needs user action:** (optional) for the manual eval job in CI, add the repo secret `OPENAI_API_KEY` and the variables `OPENAI_MODEL`, `OPENAI_EMBEDDING_MODEL` (+ optional `OPENAI_*_PRICE_*`). Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
 - **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker

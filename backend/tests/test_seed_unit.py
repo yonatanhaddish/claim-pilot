@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from app.seed import DEMO_CLAIMS, DEMO_USERS, _admin_headers, ensure_auth_user
+from app.seed import DEMO_CLAIMS, DEMO_USERS, _admin_headers, ensure_auth_user, set_auth_password
 
 URL = "https://proj.supabase.co"
 
@@ -55,3 +55,17 @@ def test_demo_data_shape() -> None:
     assert {u.role for u in DEMO_USERS} == {"adjuster", "supervisor"}
     assert len(DEMO_CLAIMS) == 3
     assert any(c["assigned_to"] is None for c in DEMO_CLAIMS)  # RLS demo
+
+
+def test_set_password_puts_to_the_admin_api() -> None:
+    seen: list[httpx.Request] = []
+    set_auth_password(make_client(200, {}, seen), URL, "sb_secret_x", "user-1", "n3w-Passw0rd!")
+    assert seen[0].method == "PUT"
+    assert str(seen[0].url) == f"{URL}/auth/v1/admin/users/user-1"
+    assert json.loads(seen[0].content) == {"password": "n3w-Passw0rd!"}
+
+
+def test_set_password_error_never_contains_the_password() -> None:
+    with pytest.raises(RuntimeError) as error:
+        set_auth_password(make_client(422, {"msg": "weak"}, []), URL, "k", "u", "n3w-Passw0rd!")
+    assert "n3w-Passw0rd!" not in str(error.value)

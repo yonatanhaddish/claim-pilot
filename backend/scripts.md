@@ -52,6 +52,12 @@ To add one: create a new file with a later timestamp. Never edit an applied one.
 Alternative without Python: paste each file, in order, into Supabase dashboard > SQL Editor.
 (The migrate script records what it applied; the SQL editor does not.)
 
+## Change the demo password
+```bash
+python -m scripts.set_demo_password   # sets both demo logins to DEMO_USER_PASSWORD, then test-logs in
+```
+`scripts.seed` only creates missing accounts; it does not change an existing password.
+
 ## Policy search (RAG)
 ```bash
 python -m scripts.ingest_policies --dry-run   # parse data/policies/*.md, list sections

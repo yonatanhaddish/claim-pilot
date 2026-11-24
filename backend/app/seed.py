@@ -148,6 +148,20 @@ def ensure_auth_user(
     )
 
 
+def set_auth_password(
+    http: httpx.Client, supabase_url: str, secret_key: str, user_id: str, password: str
+) -> None:
+    """Change an existing auth user's password (Auth admin API: PUT /admin/users/{id})."""
+    response = http.put(
+        f"{supabase_url.rstrip('/')}/auth/v1/admin/users/{user_id}",
+        headers=_admin_headers(secret_key),
+        json={"password": password},
+    )
+    if response.status_code != 200:
+        # Don't echo the request: it contains the password.
+        raise RuntimeError(f"Updating the password failed: HTTP {response.status_code}")
+
+
 def seed_database(conn: psycopg.Connection, emails: dict[str, str]) -> dict[str, int]:
     """Set roles and insert demo claims. `emails` maps DemoUser.key → email.
 
