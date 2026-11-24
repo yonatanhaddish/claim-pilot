@@ -3,9 +3,9 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 3, done (awaiting "next phase")
-- **Next up:** Phase 4, deterministic rule checks (needs synthetic insured policies: policy period + vehicle)
-- **Blockers / needs user action:** none. Change the weak demo password before Phase 9. `LLM_PROVIDER=openai` is set in the user's .env (each real call costs ~$0.0005); set it to `fake` for free offline dev.
+- **Current phase:** Phase 4, done (awaiting "next phase")
+- **Next up:** Phase 5, policy RAG with citations (write 2–3 synthetic policy documents, ingest with embeddings, search, cited findings)
+- **Blockers / needs user action:** none. Change the weak demo password before Phase 9.
 
 ## Phase tracker
 | # | Phase | Status |
@@ -13,7 +13,7 @@
 | 1 | Backend foundation | done |
 | 2 | Database schema (Supabase) | done |
 | 3 | PII masking + structured extraction | done |
-| 4 | Deterministic rule checks | not started |
+| 4 | Deterministic rule checks | done |
 | 5 | Policy RAG with citations | not started |
 | 6 | Full pipeline + persistence + telemetry | not started |
 | 7 | Frontend (Next.js) | not started |
@@ -53,7 +53,29 @@
 - [x] Real OpenAI runs succeed (strict schema accepted first try)
 - [x] Commit
 
+## Phase 4 checklist
+- [x] Migration 0600: `insured_policies` (+ RLS), `claims.insured_policy_id`, `rule_results.outcome` / `action`
+- [x] `rules.py`: policy_found, required_fields, date_not_in_future, date_within_policy_period, vehicle_matches_policy, injury_priority, repair_estimate_threshold
+- [x] `policies.py`: policy lookup from the PII map (the LLM never picks the policy)
+- [x] Seed: 3 insured policies linked to the demo claims
+- [x] Tests for every rule incl. edge cases; DB tests for RLS and constraints
+- [x] Commit
+
 ## Log
+
+### 2026-11-24: Phase 4 complete
+**Built:** 7 pure rule functions returning `RuleResult(rule_id, outcome, message, action)`. Outcome is `pass` / `flag` / `skipped`; action is `priority_handling` / `senior_review` / `verify`. `flags()` sorts the most urgent first. The threshold is configurable (`SENIOR_REVIEW_THRESHOLD_CAD`, default 10,000).
+**Design decisions:**
+- **Unknown is never a silent pass:** a rule that can't run (date or vehicle unknown, no policy) returns `skipped` with a reason, and the missing data itself is flagged by `required_fields`. `passed` (the DB column) = outcome != flag.
+- The policy is found from the **PII map's** real policy number, not from the LLM output, so the model can't pick or invent the policy a claim is checked against.
+- Vehicle matching compares only the parts both sides state, normalizing case/punctuation ("CX-5" = "cx5"), common aliases (Chevy, VW) and a repeated make ("Mazda3" = "3").
+- Policy dates are inclusive on both ends (boundary tests).
+- Caught before running: in the 0600 RLS policy, a bare `id` inside the claims subquery would have meant `claims.id`; it's now qualified as `insured_policies.id`.
+
+**Verified:** ruff clean; pytest 137 passed (115 unit + 22 DB). Migration 0600 applied to the test and main projects; main re-seeded (3 policies linked).
+End to end with the real model + DB: demo 1 → no flags; demo 2 → `priority_handling` (injury); demo 3 → `verify` (date unknown), with date checks shown as SKIP.
+Note: this run, `gpt-6-luna` resolved "this morning" in demo 2 (it didn't in Phase 3). Run-to-run variance is a Phase 8 eval topic.
+
 
 ### 2026-11-24: Phase 3 complete
 **Real runs with `gpt-6-luna`, reasoning effort low:** 5 claims, all `ok` on attempt 1, ~5–6.6 s each, ~2.1k tokens in / ~0.6k out (≈ $0.0005 per claim).

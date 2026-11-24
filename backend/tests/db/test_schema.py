@@ -203,8 +203,8 @@ def test_seed_is_idempotent_and_sets_roles(db: psycopg.Connection) -> None:
 
     first = seed_database(db, emails)
     second = seed_database(db, emails)
-    assert first == {"users": 2, "claims_inserted": 3}
-    assert second == {"users": 2, "claims_inserted": 0}
+    assert first == {"users": 2, "policies": 3, "claims_inserted": 3}
+    assert second == {"users": 2, "policies": 3, "claims_inserted": 0}
 
     roles = dict(
         db.execute(
@@ -215,3 +215,63 @@ def test_seed_is_idempotent_and_sets_roles(db: psycopg.Connection) -> None:
     )
     assert roles[emails["supervisor"]] == "supervisor"
     assert roles[emails["adjuster"]] == "adjuster"
+
+
+# --- insured policies (0600) --------------------------------------------------
+
+
+def _insured_policy(db: psycopg.Connection, number: str) -> object:
+    return db.execute(
+        "insert into public.insured_policies (policy_number, holder_name, postal_code,"
+        " effective_from, effective_to) values (%s, 'Test Holder', 'M5V 2T6',"
+        " '2026-01-01', '2026-12-31') returning id",
+        (number,),
+    ).fetchone()[0]
+
+
+def test_adjuster_sees_only_policies_on_their_claims(db: psycopg.Connection) -> None:
+    alice, bob, boss = make_user(db), make_user(db), make_supervisor(db)
+    mine, theirs = _insured_policy(db, "TST-0001-0001"), _insured_policy(db, "TST-0002-0002")
+    db.execute(
+        "insert into public.claims (channel, raw_text, assigned_to, insured_policy_id)"
+        " values ('web', 'x', %s, %s), ('web', 'y', %s, %s)",
+        (alice, mine, bob, theirs),
+    )
+    query = "select id from public.insured_policies where id = any(%s)"
+    with as_user(db, alice):
+        assert {r[0] for r in db.execute(query, ([mine, theirs],)).fetchall()} == {mine}
+    with as_user(db, boss):
+        assert {r[0] for r in db.execute(query, ([mine, theirs],)).fetchall()} == {mine, theirs}
+
+
+def test_policy_period_must_be_ordered(db: psycopg.Connection) -> None:
+    with pytest.raises(errors.CheckViolation), db.transaction():
+        db.execute(
+            "insert into public.insured_policies (policy_number, holder_name, postal_code,"
+            " effective_from, effective_to) values ('BAD-1', 'x', 'x', '2026-12-31', '2026-01-01')"
+        )
+
+
+def test_rule_results_outcome_and_action_are_constrained(db: psycopg.Connection) -> None:
+    claim = make_claim(db, None)
+    db.execute(
+        "insert into public.rule_results (claim_id, rule_id, passed, message, outcome, action)"
+        " values (%s, 'injury_priority', false, 'hurt', 'flag', 'priority_handling')",
+        (claim,),
+    )
+    with pytest.raises(errors.CheckViolation), db.transaction():
+        db.execute(
+            "insert into public.rule_results (claim_id, rule_id, passed, message, outcome)"
+            " values (%s, 'x', true, 'x', 'maybe')",
+            (claim,),
+        )
+
+
+def test_find_insured_policy_case_insensitive_and_first_match(db: psycopg.Connection) -> None:
+    from app.policies import find_insured_policy
+
+    _insured_policy(db, "TST-0003-0003")
+    found = find_insured_policy(db, ["NOPE-0000-0000", "tst-0003-0003"])
+    assert found is not None
+    assert found.policy_number == "TST-0003-0003"
+    assert find_insured_policy(db, ["NOPE-0000-0000"]) is None

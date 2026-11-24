@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     # bypasses RLS.
     supabase_secret_key: SecretStr | None = None
 
+    # --- Rules ---
+    # Repair estimates above this (CAD) are flagged for senior review.
+    senior_review_threshold_cad: float = 10_000
+
     # --- Demo data (seed script) ---
     demo_user_password: SecretStr | None = None
     demo_email_domain: str = "example.com"

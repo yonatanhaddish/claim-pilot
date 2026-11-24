@@ -27,4 +27,9 @@ flowchart LR
 | DB schema (`supabase/migrations/`) | done (Phase 2) | profiles, claims, extractions, rule_results, review_events (append-only), policies, policy_chunks (vector 1536, HNSW), call_sessions |
 | Security (RLS) | done (Phase 2) | anon: nothing · adjuster: assigned claims + child rows · supervisor: all · API roles SELECT-only; writes go via the backend |
 | Migration runner + seed (`app/migrations.py`, `app/seed.py`, `scripts/`) | done (Phase 2) | psycopg; tracked in `supabase_migrations.schema_migrations` |
+| PII masking (`app/pii.py`) | done (Phase 3) | regex + cue-based names; placeholder map restores values for display |
+| LLM layer (`app/llm/`) | done (Phase 3) | `LLMProvider` protocol; `FakeProvider`; `OpenAIProvider` (Responses API, strict JSON schema, `store=False`) |
+| Extraction (`app/extraction.py`, `prompts/extraction_v1.md`) | done (Phase 3) | validate → evidence-is-a-quote check → 1 retry → `needs_manual_review` |
+| Rules (`app/rules.py`) | done (Phase 4) | 7 pure checks → pass / flag (+ action) / skipped |
+| Insured policies (`insured_policies`, `app/policies.py`) | done (Phase 4) | looked up from the PII map's policy number, never chosen by the LLM |
 | Everything else | placeholder | see `docs/progress.md` |

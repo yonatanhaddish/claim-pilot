@@ -41,7 +41,10 @@ def main() -> int:
     with psycopg.connect(settings.database_url.get_secret_value()) as conn:
         result = seed_database(conn, emails)
 
-    print(f"Done: {result['users']} users with roles, {result['claims_inserted']} new claim(s).")
+    print(
+        f"Done: {result['users']} users with roles, {result['policies']} insured policies,"
+        f" {result['claims_inserted']} new claim(s)."
+    )
     print("Log in with these emails and DEMO_USER_PASSWORD.")
     return 0
 
