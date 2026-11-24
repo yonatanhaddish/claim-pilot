@@ -38,9 +38,10 @@ On the review screen:
 ```bash
 cp .env.example .env.local     # then fill in the publishable key
 npm install
-npm run dev                    # http://localhost:3000 (backend on :8000)
+npm run dev                    # http://localhost:3000 (backend on :8000); fails if 3000 is taken
 ```
 
+Restart `npm run dev` after editing `.env.local` (`NEXT_PUBLIC_*` values are baked in at start).
 Use `http://localhost:3000`, not `127.0.0.1:3000`. The backend's CORS allows only
 `FRONTEND_ORIGIN`, which is `http://localhost:3000` by default.
 

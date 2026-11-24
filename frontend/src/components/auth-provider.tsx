@@ -15,7 +15,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import { ApiError, api, type Me } from "@/lib/api";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, supabaseConfigError } from "@/lib/supabase";
 
 type AuthState =
   | { status: "loading" }
@@ -61,9 +61,15 @@ async function loadProfile(session: Session | null): Promise<AuthState> {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AuthState>({ status: "loading" });
+  // Missing env values: show the problem on the login page instead of crashing.
+  const [state, setState] = useState<AuthState>(() =>
+    supabaseConfigError
+      ? { status: "signed_out", message: supabaseConfigError }
+      : { status: "loading" },
+  );
 
   useEffect(() => {
+    if (supabaseConfigError) return;
     const supabase = getSupabase();
     let active = true;
     supabase.auth.getSession().then(async ({ data }) => {
@@ -85,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    if (supabaseConfigError) return supabaseConfigError;
     const { data, error } = await getSupabase().auth.signInWithPassword({ email, password });
     if (error) return error.message;
     const next = await loadProfile(data.session);
