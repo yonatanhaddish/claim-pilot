@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     openai_model: str | None = None
     openai_embedding_model: str | None = None
     openai_realtime_model: str | None = None
+    # For reasoning models: none | low | medium | high ... Empty = don't send it.
+    # Extraction is a "read and copy" task, so low effort is usually enough.
+    openai_reasoning_effort: str | None = "low"
+    llm_timeout_seconds: float = 60
 
     # --- Database / Supabase ---
     # Postgres connection string (Supabase "Connect" > session pooler, port 5432).

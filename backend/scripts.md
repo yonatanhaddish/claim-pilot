@@ -30,6 +30,14 @@ pytest            # all tests; uses the fake LLM provider, no API key needed
 pytest -q -k health   # just tests whose name matches "health"
 ```
 
+## Try the AI extraction
+```bash
+python -m scripts.try_extract                      # built-in sample claim
+python -m scripts.try_extract "my car was hit..."  # your own text
+```
+Uses LLM_PROVIDER from .env: `fake` returns an all-null draft (free); `openai` makes a real call.
+Or use the API: `POST /claims/extract` with `{"text": "...", "reported_on": "2026-11-24"}` in /docs.
+
 ## Database (Supabase)
 ```bash
 python -m scripts.migrate --status   # which migrations are applied / pending
