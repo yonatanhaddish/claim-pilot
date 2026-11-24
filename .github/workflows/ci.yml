@@ -1,0 +1,116 @@
+# CI for ClaimPilot AI.
+#
+# Every push:  backend lint + tests (fake AI: no API key, no cost; the DB tests
+#              skip without TEST_DATABASE_URL), frontend lint/types/tests/build,
+#              and a check that the generated API types are up to date.
+# Manual run (Actions tab → CI → "Run workflow"): also runs the REAL eval suite
+#              with the OPENAI_API_KEY secret (~$0.02) and fails if field
+#              accuracy is below the gate.
+#
+# Setup for the manual eval run (GitHub repo → Settings → Secrets and variables → Actions):
+#   secret    OPENAI_API_KEY
+#   variables OPENAI_MODEL, OPENAI_EMBEDDING_MODEL (model names are never hardcoded),
+#             optional OPENAI_PRICE_INPUT_PER_1M, OPENAI_PRICE_OUTPUT_PER_1M,
+#             OPENAI_EMBEDDING_PRICE_PER_1M for the cost line of the report
+
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      min_field_accuracy:
+        description: "Fail the eval if field accuracy is below this (0-1)"
+        default: "0.85"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Lint
+        run: |
+          ruff check . ../evals
+          ruff format --check . ../evals
+      - name: Tests (fake AI provider)
+        run: pytest -q
+      - name: API schema is up to date (frontend types are generated from it)
+        run: |
+          python -m scripts.export_openapi
+          git diff --exit-code -- ../frontend/openapi.json
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - name: Generated API types match openapi.json
+        run: |
+          npm run gen:api
+          git diff --exit-code -- src/lib/api-schema.ts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  evals:
+    if: github.event_name == 'workflow_dispatch'
+    needs: backend
+    runs-on: ubuntu-latest
+    env:
+      LLM_PROVIDER: openai
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+      OPENAI_EMBEDDING_MODEL: ${{ vars.OPENAI_EMBEDDING_MODEL }}
+      OPENAI_PRICE_INPUT_PER_1M: ${{ vars.OPENAI_PRICE_INPUT_PER_1M || '0' }}
+      OPENAI_PRICE_OUTPUT_PER_1M: ${{ vars.OPENAI_PRICE_OUTPUT_PER_1M || '0' }}
+      OPENAI_EMBEDDING_PRICE_PER_1M: ${{ vars.OPENAI_EMBEDDING_PRICE_PER_1M || '0' }}
+      EVAL_MIN_FIELD_ACCURACY: ${{ inputs.min_field_accuracy }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - name: Check configuration
+        run: |
+          test -n "$OPENAI_API_KEY" || { echo "::error::Add the OPENAI_API_KEY secret"; exit 1; }
+          test -n "$OPENAI_MODEL" || { echo "::error::Add the OPENAI_MODEL variable"; exit 1; }
+          test -n "$OPENAI_EMBEDDING_MODEL" || { echo "::error::Add OPENAI_EMBEDDING_MODEL"; exit 1; }
+      - name: Run evals (real AI)
+        run: python evals/run_evals.py
+      - name: Show the report on the run page
+        if: always()
+        run: test -f evals/results/latest.md && cat evals/results/latest.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-report
+          path: evals/results/

@@ -18,6 +18,7 @@ Statuses:
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -28,7 +29,7 @@ from app.extraction import Prompt, load_prompt, normalize_for_match
 from app.llm.base import LLMError, LLMProvider, LLMUsage
 from app.llm.embeddings import Embedder, EmbeddingUsage
 from app.llm.schema import strict_json_schema
-from app.rag.search import RetrievedChunk, claim_query, search_policies
+from app.rag.search import RetrievedChunk, SearchResult, claim_query, search_policies
 from app.schemas import ClaimExtraction
 
 PROMPT_NAME = "policy_findings_v1"
@@ -78,7 +79,7 @@ class PolicyAnswer:
 
 # The model's own sentences must not read like a decision. The quote is exempt:
 # policy wording itself legitimately says things like "we pay for".
-_DECISION_LANGUAGE = re.compile(
+DECISION_LANGUAGE = re.compile(
     r"\b(approv\w*|den(y|ies|ied|ial)|reject\w*|payout|pay(able|ment)|settle\w*"
     r"|(is|are|be|not|fully|partially) covered|coverage (applies|does not apply)"
     r"|is excluded|will be paid)\b",
@@ -98,7 +99,7 @@ def finding_problems(finding: PolicyFinding, chunks: list[RetrievedChunk]) -> li
     ):
         problems.append(f"quote for {chunk.citation} is not copied word for word from that section")
     for text in (finding.relevance, finding.adjuster_check):
-        match = _DECISION_LANGUAGE.search(text)
+        match = DECISION_LANGUAGE.search(text)
         if match:
             problems.append(
                 f"{chunk.citation}: decision language {match.group(0)!r}. "
@@ -223,7 +224,24 @@ def answer_policy_questions(
     top_k: int = 5,
     threshold: float = 0.3,
 ) -> PolicyAnswer:
-    """Search + draft, end to end. Never raises for AI failures."""
+    """Search the policy chunks in Postgres (pgvector) + draft. Never raises for AI failures."""
+    return answer_with_search(
+        extraction,
+        lambda query: search_policies(conn, embedder, query, top_k=top_k, threshold=threshold),
+        provider,
+    )
+
+
+def answer_with_search(
+    extraction: ClaimExtraction,
+    search: Callable[[str], SearchResult],
+    provider: LLMProvider,
+) -> PolicyAnswer:
+    """Query → `search` → draft + validate findings.
+
+    `search` is the pgvector search in the app, and an in-memory index in the
+    evals (app/rag/memory_index.py), so both run exactly the same steps.
+    """
     query = claim_query(extraction)
     if not query:
         return PolicyAnswer(
@@ -232,7 +250,7 @@ def answer_policy_questions(
             reason="Not enough detail about what happened to search the policy. Check manually.",
         )
     try:
-        result = search_policies(conn, embedder, query, top_k=top_k, threshold=threshold)
+        result = search(query)
     except LLMError as exc:
         return PolicyAnswer(
             status="needs_manual_review",

@@ -77,6 +77,12 @@ cd ../frontend && npm run gen:api  # regenerates src/lib/api-schema.ts
 ```
 Run both after changing any request/response model in `app/api_models.py` or `app/schemas.py`.
 
+## Evals (real AI, ~$0.02)
+```bash
+python ../evals/run_evals.py        # 25 synthetic claims → evals/results/latest.md
+```
+Exit code 1 when field accuracy is below `EVAL_MIN_FIELD_ACCURACY` (default 0.85). See `evals/README.md`.
+
 ## Database tests
 ```bash
 pytest tests/db -v    # needs TEST_DATABASE_URL (separate test project); skipped otherwise
@@ -93,5 +99,6 @@ ruff format .         # format code
 
 ## Pre-commit check (what CI runs)
 ```bash
-ruff check . && ruff format --check . && pytest -q
+ruff check . ../evals && ruff format --check . ../evals && pytest -q
+# frontend: cd ../frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```

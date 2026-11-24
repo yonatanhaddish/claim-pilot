@@ -41,4 +41,6 @@ flowchart LR
 | Claims API (`app/api.py`, `app/claims.py`) | done (Phase 6) | create/analyze, list, detail, review (edit/approve, audit-logged), metrics; roles enforced in SQL |
 | `GET /me`, OpenAPI export (`app/api.py`, `scripts/export_openapi.py`) | done (Phase 7) | the frontend's role lookup; schema → generated TypeScript types |
 | Frontend (`frontend/`) | done (Phase 7) | Next.js 16 + Tailwind; Supabase Auth login in the browser, all data via FastAPI with the access token; queue, new claim, review screen (evidence highlighting, edit, approve, audit), metrics |
+| Evals (`evals/`, `app/evaluation.py`, `app/rag/memory_index.py`) | done (Phase 8) | 25 labelled synthetic claims → accuracy, hallucination, citations, escalation, latency, cost → `evals/results/latest.md`; in-memory policy search, no DB |
+| CI (`.github/workflows/ci.yml`) | done (Phase 8) | every push: ruff + pytest (fake AI), frontend lint/types/tests/build, API-types drift check; manual: real evals with an accuracy gate |
 | Everything else | placeholder | see `docs/progress.md` |
