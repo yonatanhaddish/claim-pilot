@@ -3,9 +3,9 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 7, built and checked (lint, types, tests, build). The click-through in a browser is waiting on the publishable key (see blockers).
-- **Next up:** browser check of Phase 7 (log in, create, correct, approve, see the audit entry), then Phase 8, evaluation + CI quality gate
-- **Blockers / needs user action:** paste the Supabase **publishable** key (`sb_publishable_...`) into `frontend/.env.local` (public value; never the secret key). Turn OFF public sign-ups in Supabase (Authentication > Sign In / Providers) — any signed-up user now gets an adjuster profile and could create claims that spend API credit. Change the weak demo password before Phase 9.
+- **Current phase:** Phase 7, done (awaiting "next phase")
+- **Next up:** Phase 8, evaluation + CI quality gate
+- **Blockers / needs user action:** turn OFF public sign-ups in Supabase (Authentication > Sign In / Providers) — any signed-up user now gets an adjuster profile and could create claims that spend API credit. Change the weak demo password before Phase 9.
 - **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker
@@ -17,7 +17,7 @@
 | 4 | Deterministic rule checks | done |
 | 5 | Policy RAG with citations | done |
 | 6 | Full pipeline + persistence + telemetry | done |
-| 7 | Frontend (Next.js) | done (browser check pending) |
+| 7 | Frontend (Next.js) | done |
 | 8 | Evaluation + CI quality gate | not started |
 | 9 | Deployment | not started |
 | 10 | Voice intake (AI phone agent) | not started |
@@ -91,21 +91,22 @@
 - [x] `/claims/[id]` review screen: evidence highlighting linked both ways to the fields, masked-text toggle, confidence badges (amber < 70%), correct-fields form (only changed fields sent), rule flags, cited policy wording, approve with confirmation (note required for manual review; senior-review hint for adjusters), audit timeline, AI cost line, "AI-generated draft. Human decision required." banner
 - [x] Vitest unit tests for evidence matching and form conversion (12); backend test for `/me`
 - [x] lint + typecheck + format + `next build` clean; backend 221 tests pass
-- [ ] Browser check by hand (needs the publishable key in `frontend/.env.local`)
+- [x] Browser check by the user: both roles logged in, new claim created + analyzed, fields corrected, approved; DB shows created > analyzed > field_edited > approved and 2 extraction versions (AI + human)
 - [x] Commit
 
 ## Log
 
-### 2026-11-24: Phase 7 complete (browser check pending)
+### 2026-11-24: Phase 7 complete
 - **Built:** the Next.js dashboard in `frontend/` (see `frontend/README.md` for the page list and commands).
 - **Auth design:** the browser uses Supabase Auth ONLY to log in (publishable key, session in `localStorage`). All data goes through FastAPI with `Authorization: Bearer <access token>`, so the backend stays the single place where roles are enforced. The UI hides supervisor-only things purely as a convenience. A login without a staff profile gets 403 from `/me` and is signed out.
 - **Backend additions:** `GET /me` (id, role, email), typed `MetricsOut`, `scripts/export_openapi.py` (builds the app with the fake provider, so no keys are needed).
 - **Rendering:** with Next 16 Cache Components on (the default), pages are thin server components that wrap client components in `<Suspense>` (needed for `useSearchParams`/`useParams`). Data loads in the browser after login. No Server Actions: they would add a second backend.
 - **Evidence highlighting** uses the same forgiving match as the backend's evidence check (case, whitespace, curly quotes, nothing else). A quote that isn't found shows an amber "not found in the text" note instead of a guessed highlight.
 - **Gotcha (Windows):** Vitest fails every test with "Cannot read properties of undefined (reading 'config')" when the terminal's path starts with a lowercase `c:\` (VS Code does this): importing `vitest` loads a second copy. Fixed by using Vitest globals (`globals: true`, no `import from "vitest"` in tests).
-- **Tests:** frontend 12 unit tests; backend 221 (174 unit + 47 DB).
+- **Browser check (user):** done-when met on CP-10001 (create → analyze → correct vehicle/date/time → approve → audit entries). Issues found and fixed: the `/` redirect moved to `next.config.ts` (a page-level `redirect()` trips Next 16's prerender validation); a missing publishable key now shows a message instead of crashing; the timeline shows flags as "Verify: policy found" and edited values formatted (was raw ids/JSON); `npm run dev` pins port 3000. Local CORS: another app held port 3000, so `FRONTEND_ORIGIN` in the user's `backend/.env` also allows `http://localhost:3001` (restart uvicorn after `.env` changes: `--reload` only watches Python files).
+- **Tests:** frontend 13 unit tests; backend 221 (174 unit + 47 DB).
 - **Checked:** Next.js 16.4.6 bundled docs (`node_modules/next/dist/docs`), `@supabase/supabase-js` 2.119.2 type definitions (`signInWithPassword`, `getSession`, `onAuthStateChange`), Vitest 4.1.
-- **Follow-ups:** analysis is still synchronous (10-20 s spinner). Policy findings are not re-run after edits. Actor names in the history show a short staff id (no name lookup yet). The `frontend/AGENTS.md` comes from create-next-app and points agents to the bundled docs.
+- **Follow-ups:** analysis is still synchronous (10-20 s spinner). Policy findings are not re-run after edits. Actor names in the history show "You" or a short staff id (no name lookup yet: add the actor's display name/role to `EventOut`). The `frontend/AGENTS.md` comes from create-next-app and points agents to the bundled docs.
 
 
 ### 2026-11-24: Phase 6 complete

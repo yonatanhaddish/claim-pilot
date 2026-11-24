@@ -15,15 +15,16 @@ The AI drafts; a person reviews, corrects and approves.
 - **Rendering:** pages are client components wrapped in `<Suspense>` (Cache Components is
   on). Data loads in the browser after login.
 
-| Page | What it does |
-|---|---|
-| `/login` | Staff sign-in |
-| `/claims` | Queue: claim #, channel, status, flags, created; filter by status (`?status=`) |
-| `/claims/new` | Paste a claim → create + analyze (10-20 s) → review screen |
-| `/claims/[id]` | Review screen (see below) |
-| `/metrics` | Supervisors only: latency, cost per claim, manual-review rate, per-step table |
+| Page           | What it does                                                                   |
+| -------------- | ------------------------------------------------------------------------------ |
+| `/login`       | Staff sign-in                                                                  |
+| `/claims`      | Queue: claim #, channel, status, flags, created; filter by status (`?status=`) |
+| `/claims/new`  | Paste a claim → create + analyze (10-20 s) → review screen                     |
+| `/claims/[id]` | Review screen (see below)                                                      |
+| `/metrics`     | Supervisors only: latency, cost per claim, manual-review rate, per-step table  |
 
 On the review screen:
+
 - **Left:** the original text, with the evidence quotes highlighted. You can switch to the
   masked text the AI saw.
 - **Right:**

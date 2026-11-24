@@ -71,6 +71,12 @@ export function humanize(value: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** "verify:policy_found" (as stored in the audit log) → "Verify: policy found". */
+export function flagLabel(flag: string): string {
+  const [action, rule] = flag.includes(":") ? flag.split(":", 2) : ["verify", flag];
+  return `${ACTION_LABELS[action] ?? humanize(action)}: ${humanize(rule).toLowerCase()}`;
+}
+
 type Vehicle = { year: number | null; make: string | null; model: string | null };
 
 /** A field's value as display text ("Not stated" for null). */

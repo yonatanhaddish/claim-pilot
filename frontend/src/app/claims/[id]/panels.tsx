@@ -7,8 +7,8 @@
 import { useState } from "react";
 
 import { ActionBadge } from "@/components/badges";
-import type { AuditEvent, ClaimDetail, Me } from "@/lib/api";
-import { formatDateTime, humanize } from "@/lib/format";
+import type { AuditEvent, ClaimDetail, FieldName, Me } from "@/lib/api";
+import { FIELD_LABELS, flagLabel, formatDateTime, formatValue, humanize } from "@/lib/format";
 
 const card = "rounded-lg border border-slate-200 bg-white p-4";
 
@@ -258,8 +258,7 @@ function eventSummary(event: AuditEvent): string[] {
   if (event.action === "analyzed") {
     lines.push(`Result: ${humanize(String(after.status ?? ""))}`);
     const flags = after.flags as string[] | undefined;
-    if (flags?.length)
-      lines.push(`Flags: ${flags.map((f) => humanize(f.split(":")[1] ?? f)).join(", ")}`);
+    if (flags?.length) lines.push(`Flags: ${flags.map(flagLabel).join(", ")}`);
     const reasons = after.reasons as string[] | undefined;
     if (reasons?.length) lines.push(`Reason: ${reasons.join("; ")}`);
     if (typeof after.cost_usd === "number" && typeof after.latency_ms === "number") {
@@ -273,12 +272,14 @@ function eventSummary(event: AuditEvent): string[] {
     const fields = (after.fields ?? {}) as Record<string, { value: unknown }>;
     for (const [name, f] of Object.entries(fields)) {
       const old = (before[name] as { value?: unknown } | undefined)?.value;
-      lines.push(`${humanize(name)}: ${JSON.stringify(old ?? null)} → ${JSON.stringify(f.value)}`);
+      const field = name as FieldName;
+      const label = FIELD_LABELS[field] ?? humanize(name);
+      lines.push(`${label}: ${formatValue(field, old)} → ${formatValue(field, f.value)}`);
     }
   }
   if (event.action === "approved") {
     const open = after.open_flags as string[] | undefined;
-    if (open?.length) lines.push(`Open flags at approval: ${open.join(", ")}`);
+    if (open?.length) lines.push(`Open flags at approval: ${open.map(flagLabel).join(", ")}`);
   }
   if (typeof after.note === "string" && after.note) lines.push(`Note: ${after.note}`);
   return lines;

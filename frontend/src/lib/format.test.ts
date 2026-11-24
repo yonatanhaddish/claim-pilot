@@ -1,5 +1,5 @@
 import type { ClaimExtraction } from "./api";
-import { changedFields, formatValue, fromFormValue, toFormValue } from "./format";
+import { changedFields, flagLabel, formatValue, fromFormValue, toFormValue } from "./format";
 
 const field = <T>(value: T | null) => ({
   value,
@@ -29,6 +29,13 @@ describe("formatValue", () => {
     expect(formatValue("injuries_reported", false)).toBe("No");
     expect(formatValue("time_of_loss", "17:30:00")).toBe("17:30");
     expect(formatValue("location", null)).toBe("Not stated");
+  });
+});
+
+describe("flagLabel", () => {
+  it("reads as a to-do, not as a result", () => {
+    expect(flagLabel("verify:policy_found")).toBe("Verify: policy found");
+    expect(flagLabel("senior_review:repair_estimate")).toBe("Senior review: repair estimate");
   });
 });
 
