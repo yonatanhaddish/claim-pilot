@@ -48,6 +48,11 @@ export function NewClaimForm() {
     setError(null);
     try {
       const claim = await api.createClaim(text.trim());
+      // Next 16 (Cache Components) keeps this page alive in the background when
+      // you leave it, so clear the form now or it reappears filled in next time.
+      // An unsent draft is kept on purpose, so you don't lose what you typed.
+      setText("");
+      setBusy(false);
       router.push(`/claims/${claim.id}`);
     } catch (e) {
       setError((e as Error).message);
