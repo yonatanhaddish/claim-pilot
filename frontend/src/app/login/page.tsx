@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 
+import { ServerStatus } from "@/components/server-status";
+
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
@@ -14,6 +16,7 @@ export default function LoginPage() {
         <Suspense fallback={<p className="mt-6 text-sm text-slate-500">Loading…</p>}>
           <LoginForm />
         </Suspense>
+        <ServerStatus />
       </div>
     </main>
   );

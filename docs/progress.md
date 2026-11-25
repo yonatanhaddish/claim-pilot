@@ -3,9 +3,9 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 8, done (awaiting "next phase")
-- **Next up:** Phase 9, deployment (Render + Vercel)
-- **Blockers / needs user action:** none for Phase 8 (CI evals configured and passing). Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
+- **Current phase:** Phase 9, in progress: config, docs and code done; the user creates the Render and Vercel services (docs/deployment.md)
+- **Next up:** finish Phase 9 (live check from a phone), then Phase 10, voice intake
+- **Blockers / needs user action:** follow docs/deployment.md steps 0-3 (production OpenAI key with a budget; Render Blueprint; Vercel project; CORS), then send the two URLs. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
 - **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker
@@ -19,7 +19,7 @@
 | 6 | Full pipeline + persistence + telemetry | done |
 | 7 | Frontend (Next.js) | done |
 | 8 | Evaluation + CI quality gate | done |
-| 9 | Deployment | not started |
+| 9 | Deployment | in progress |
 | 10 | Voice intake (AI phone agent) | not started |
 | 11 | Documentation + demo | not started |
 
@@ -105,6 +105,18 @@
 - [x] Real eval report committed
 - [x] CI green on GitHub (backend + frontend jobs; first run failed on `LayoutProps`, fixed by `next typegen` before `tsc`)
 - [x] Commit
+
+## Phase 9 checklist
+- [x] Checked current docs (2026-11-25): Render Blueprint spec (`runtime`, `autoDeployTrigger`; new services default to Python 3.14 → pinned `PYTHON_VERSION=3.13.18`, free tier sleeps after 15 min, ~1 min cold start), Vercel (Root Directory, `NEXT_PUBLIC_*` inlined at build → redeploy after changes, stable `<project>.vercel.app` production domain, Node 26 default)
+- [x] `render.yaml`: free web service in `virginia` (next to Supabase `aws-us-east-1`), `rootDir: backend`, `/health` health check, deploy after CI passes, every secret `sync: false` (entered in the dashboard)
+- [x] Login page "waking up the demo server" notice (pings `/health`; shows after 3 s)
+- [x] `smoke_api --url <live API>`: real logins, roles and metrics against the deployed backend
+- [x] `docs/deployment.md` step-by-step + README note about the sleeping free tier
+- [ ] User: Render Blueprint created and `/health` OK
+- [ ] User: Vercel project (root `frontend`) with the 3 `NEXT_PUBLIC_*` variables
+- [ ] `FRONTEND_ORIGIN` on Render set to the Vercel domain
+- [ ] Live smoke test + end to end from a phone
+- [ ] Commit
 
 ## Log
 

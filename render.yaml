@@ -1,0 +1,47 @@
+# Render Blueprint for the ClaimPilot AI backend (FastAPI).
+# Render dashboard → New → Blueprint → pick this repo. It reads this file.
+#
+# Secrets are NOT in this file: every `sync: false` variable is asked for in the
+# dashboard when the Blueprint is first created (later changes: service → Environment).
+# Checked against https://render.com/docs/blueprint-spec on 2026-11-25
+# (runtime replaces env; autoDeployTrigger replaces autoDeploy).
+
+services:
+  - type: web
+    name: claimpilot-api
+    runtime: python
+    plan: free # sleeps after 15 min idle; first request then takes ~1 min
+    region: virginia # same area as the Supabase project (aws us-east-1); can't be changed later
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # deploy main only after CI passes
+    envVars:
+      # New services default to Python 3.14; the code and CI use 3.13.
+      - key: PYTHON_VERSION
+        value: 3.13.18
+      - key: LLM_PROVIDER
+        value: openai
+      # --- secrets (filled in the dashboard) ---
+      - key: OPENAI_API_KEY # use a separate key with a monthly budget limit
+        sync: false
+      - key: DATABASE_URL # Supabase session pooler URI
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      # --- configuration (not secret, but kept out of code: no hardcoded model names) ---
+      - key: OPENAI_MODEL
+        sync: false
+      - key: OPENAI_EMBEDDING_MODEL
+        sync: false
+      - key: FRONTEND_ORIGIN # https://<your-project>.vercel.app (no trailing slash)
+        sync: false
+      - key: OPENAI_PRICE_INPUT_PER_1M
+        sync: false
+      - key: OPENAI_PRICE_OUTPUT_PER_1M
+        sync: false
+      - key: OPENAI_EMBEDDING_PRICE_PER_1M
+        sync: false

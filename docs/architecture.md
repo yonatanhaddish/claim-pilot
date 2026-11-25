@@ -43,4 +43,5 @@ flowchart LR
 | Frontend (`frontend/`) | done (Phase 7) | Next.js 16 + Tailwind; Supabase Auth login in the browser, all data via FastAPI with the access token; queue, new claim, review screen (evidence highlighting, edit, approve, audit), metrics |
 | Evals (`evals/`, `app/evaluation.py`, `app/rag/memory_index.py`) | done (Phase 8) | 25 labelled synthetic claims → accuracy, hallucination, citations, escalation, latency, cost → `evals/results/latest.md`; in-memory policy search, no DB |
 | CI (`.github/workflows/ci.yml`) | done (Phase 8) | every push: ruff + pytest (fake AI), frontend lint/types/tests/build, API-types drift check; manual: real evals with an accuracy gate |
+| Deployment (`render.yaml`, `docs/deployment.md`) | in progress (Phase 9) | backend on Render free tier (virginia), frontend on Vercel (root `frontend`), main Supabase project; CORS = the Vercel production domain only |
 | Everything else | placeholder | see `docs/progress.md` |

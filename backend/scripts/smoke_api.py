@@ -9,10 +9,12 @@ the frontend will), then calls the API in-process (no server needed):
   - prints /metrics
 
 Usage (from backend/, venv active; needs SUPABASE_URL, SUPABASE_SECRET_KEY,
-DATABASE_URL, DEMO_USER_PASSWORD):
-    python -m scripts.smoke_api
+DEMO_USER_PASSWORD, plus DATABASE_URL for the in-process mode):
+    python -m scripts.smoke_api                                   # in-process
+    python -m scripts.smoke_api --url https://<service>.onrender.com   # the deployed API
 """
 
+import argparse
 import sys
 
 import httpx
@@ -38,8 +40,17 @@ def login(settings, email: str) -> str:  # type: ignore[no-untyped-def]
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--url", help="base URL of a deployed API (default: in-process app)")
+    args = parser.parse_args()
     settings = get_settings()
-    client = TestClient(create_app(settings))
+    client: httpx.Client
+    if args.url:
+        # A sleeping free-tier server can take ~1 min to answer the first request.
+        client = httpx.Client(base_url=args.url.rstrip("/"), timeout=120)
+        print("health        →", client.get("/health").json())
+    else:
+        client = TestClient(create_app(settings))
     tokens = {u.role: login(settings, email_for(u, settings.demo_email_domain)) for u in DEMO_USERS}
     headers = {role: {"Authorization": f"Bearer {t}"} for role, t in tokens.items()}
 

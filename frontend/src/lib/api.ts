@@ -77,6 +77,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
+/** True once GET /health answers (no login needed). Used to detect a sleeping server. */
+export async function apiIsUp(): Promise<boolean> {
+  try {
+    return (await fetch(`${API_URL}/health`, { cache: "no-store" })).ok;
+  } catch {
+    return false;
+  }
+}
+
 export const api = {
   me: () => request<Me>("/me"),
   listClaims: (status?: ClaimStatus) =>
