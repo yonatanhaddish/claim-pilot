@@ -57,7 +57,15 @@ _SUMMARY_COLUMNS = """
     c.id, c.claim_number, c.channel::text as channel, c.status::text as status,
     c.status_reason, c.policy_status, c.assigned_to, c.created_at, c.updated_at,
     (select count(*) from public.rule_results r
-      where r.claim_id = c.id and r.outcome = 'flag') as flag_count
+      where r.claim_id = c.id and r.outcome = 'flag') as flag_count,
+    -- distinct flag types, most urgent first (same order as rules.flags())
+    array(
+      select a from (
+        select distinct coalesce(r.action::text, 'verify') as a from public.rule_results r
+        where r.claim_id = c.id and r.outcome = 'flag'
+      ) d
+      order by case a when 'priority_handling' then 0 when 'senior_review' then 1 else 2 end
+    ) as flag_actions
 """
 
 

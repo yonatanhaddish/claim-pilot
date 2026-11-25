@@ -203,6 +203,11 @@ export interface components {
             /** Flag Count */
             flag_count: number;
             /**
+             * Flag Actions
+             * @description Distinct open flag types, most urgent first: priority_handling, senior_review, verify.
+             */
+            flag_actions?: string[];
+            /**
              * Created At
              * Format: date-time
              */
@@ -275,6 +280,11 @@ export interface components {
             assigned_to: string | null;
             /** Flag Count */
             flag_count: number;
+            /**
+             * Flag Actions
+             * @description Distinct open flag types, most urgent first: priority_handling, senior_review, verify.
+             */
+            flag_actions?: string[];
             /**
              * Created At
              * Format: date-time

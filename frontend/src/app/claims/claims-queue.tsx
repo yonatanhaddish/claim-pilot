@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { StatusBadge } from "@/components/badges";
+import { ActionBadge, StatusBadge } from "@/components/badges";
 import { api, type ClaimStatus, type ClaimSummary } from "@/lib/api";
 import { STATUS_LABELS, formatDateTime, humanize } from "@/lib/format";
 
@@ -131,8 +131,14 @@ export function ClaimsQueue() {
                 </td>
                 <td className="px-4 py-2.5">
                   {c.flag_count > 0 ? (
-                    <span className="font-medium text-amber-800">
-                      {c.flag_count} flag{c.flag_count === 1 ? "" : "s"}
+                    <span
+                      className="flex flex-wrap items-center gap-1"
+                      title={`${c.flag_count} open flag${c.flag_count === 1 ? "" : "s"}`}
+                    >
+                      {(c.flag_actions ?? []).map((action) => (
+                        <ActionBadge key={action} action={action} />
+                      ))}
+                      <span className="text-xs text-slate-500">({c.flag_count})</span>
                     </span>
                   ) : (
                     <span className="text-slate-400">None</span>

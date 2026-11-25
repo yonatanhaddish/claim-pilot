@@ -482,6 +482,14 @@
             "type": "integer",
             "title": "Flag Count"
           },
+          "flag_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flag Actions",
+            "description": "Distinct open flag types, most urgent first: priority_handling, senior_review, verify."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -709,6 +717,14 @@
           "flag_count": {
             "type": "integer",
             "title": "Flag Count"
+          },
+          "flag_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flag Actions",
+            "description": "Distinct open flag types, most urgent first: priority_handling, senior_review, verify."
           },
           "created_at": {
             "type": "string",

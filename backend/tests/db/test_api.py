@@ -199,6 +199,13 @@ def test_injury_and_big_estimate_raise_flags(client_for: ClientFactory, env: dic
     claim = create(client_for([data, FINDINGS]), env["adjuster"])
     assert [f["action"] for f in claim["flags"]] == ["priority_handling", "senior_review"]
     assert claim["status"] == "analyzed"  # flags are work items, not failures
+    # the queue shows the flag types, most urgent first
+    assert claim["flag_actions"] == ["priority_handling", "senior_review"]
+    client = client_for()
+    listed = client.get("/claims", headers=auth(env["adjuster"])).json()
+    row = next(c for c in listed if c["id"] == claim["id"])
+    assert row["flag_actions"] == ["priority_handling", "senior_review"]
+    assert row["flag_count"] == 2
 
 
 # --- roles ---------------------------------------------------------------------------------

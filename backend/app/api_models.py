@@ -41,6 +41,11 @@ class ClaimSummary(BaseModel):
     policy_status: str | None
     assigned_to: UUID | None
     flag_count: int
+    flag_actions: list[str] = Field(
+        default_factory=list,
+        description="Distinct open flag types, most urgent first: "
+        "priority_handling, senior_review, verify.",
+    )
     created_at: datetime
     updated_at: datetime
 
