@@ -3,9 +3,9 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 9, in progress: config, docs and code done; the user creates the Render and Vercel services (docs/deployment.md)
+- **Current phase:** Phase 9, in progress: backend LIVE at https://claimpilot-api-o4k8.onrender.com, frontend LIVE at https://claim-pilot-topaz.vercel.app, CORS connected. Open issue: an API-key error during the phone test (2026-11-28), not yet diagnosed.
 - **Next up:** finish Phase 9 (live check from a phone), then Phase 10, voice intake
-- **Blockers / needs user action:** follow docs/deployment.md steps 0-3 (production OpenAI key with a budget; Render Blueprint; Vercel project; CORS), then send the two URLs. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
+- **Blockers / needs user action:** fix the API-key error seen on the live site (most likely `OPENAI_API_KEY` on Render: earlier it showed the placeholder text "value"; it must be the full production `sk-...` key; check the claim's status_reason or the Render logs), then redo the phone test. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
 - **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker
@@ -112,13 +112,20 @@
 - [x] Login page "waking up the demo server" notice (pings `/health`; shows after 3 s)
 - [x] `smoke_api --url <live API>`: real logins, roles and metrics against the deployed backend
 - [x] `docs/deployment.md` step-by-step + README note about the sleeping free tier
-- [ ] User: Render Blueprint created and `/health` OK
-- [ ] User: Vercel project (root `frontend`) with the 3 `NEXT_PUBLIC_*` variables
-- [ ] `FRONTEND_ORIGIN` on Render set to the Vercel domain
-- [ ] Live smoke test + end to end from a phone
+- [x] Render Blueprint created; `/health` OK; live smoke test passed (401 without token, roles, 403 metrics) with the rotated Supabase secret key + DB password
+- [x] Vercel project (root `frontend`) with the 3 `NEXT_PUBLIC_*` variables; API URL confirmed in the built bundle
+- [x] `FRONTEND_ORIGIN` = Vercel domain + localhost; preflight 200 for both, 400 for any other origin
+- [ ] End to end from a phone: blocked by an API-key error (to fix next session)
 - [ ] Commit
 
 ## Log
+
+### 2026-11-28: Phase 9 deploy (in progress)
+- Render free web service (virginia, Python 3.13.18, rootDir backend) is live. The first deploy failed fast with `ProviderConfigError: OPENAI_MODEL not set`, the intended startup check. Render's GitHub App initially only had access to another account; it was installed on the user's account for `claim-pilot`.
+- **Secret rotation:** the Render env values (DB password inside `DATABASE_URL`, `SUPABASE_SECRET_KEY`) were pasted into the chat by mistake. The user rotated both (new Supabase secret key, old one deleted; DB password reset) and updated `backend/.env` + Render. The live smoke test passed with the new values. No bare values remain in any env file.
+- Deviation from the build plan: Vercel uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (new Supabase key type) instead of `..._ANON_KEY`. No separate production seed is needed: the live app uses the main Supabase project.
+- Open: API-key error during the phone test, not yet diagnosed (see Blockers).
+
 
 ### 2026-11-24: demo data reset
 - User asked to start from their own data. `python -m scripts.reset_data --yes` deleted all 5 claims (3 seeded + 2 user) with 7 extractions, 35 rule results, 20 findings, 18 AI-call rows and 14 audit events. Kept: 2 staff profiles/logins, 3 synthetic insured policies, 32 policy chunks. Claim numbers restart at CP-10001.
