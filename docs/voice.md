@@ -18,7 +18,8 @@ caller ──phone──► Twilio ──POST /voice/incoming──► API (sign
 ```
 
 Code: `backend/app/voice/` (`routes.py` I/O, `call.py` logic, `escalation.py` rules,
-`store.py` DB, `twilio.py` TwiML/signatures). Prompt: `backend/prompts/voice_agent_v1.md`.
+`store.py` DB, `twilio.py` TwiML/signatures). Prompt: `backend/prompts/voice_agent_v2.md`
+(v2: the greeting asks "English or French?", then the whole call uses only that language).
 Docs checked on 2026-11-29 (OpenAI Realtime GA, Twilio Media Streams).
 
 ## Escalation to a human
@@ -76,7 +77,11 @@ ends.
 - About 20 seconds after hanging up, the claim appears in the queue as **Voice**, analyzed.
 - Call again and say **"I'm hurt"**. The agent hands off at once, and the claim's History
   shows **Escalated · Reason: Injury**.
-- French works too: « Bonjour, je veux déclarer un sinistre ».
+- French: after the greeting, say **« français »**. The rest of the call is in French.
+- **If the call fails with "an application error has occurred"**, look in Render's log for
+  `Rejected /voice/incoming:`. It says whether `PUBLIC_BASE_URL` or `TWILIO_AUTH_TOKEN` is
+  wrong, without printing the token. (`TWILIO_AUTH_TOKEN` is the hidden 32-character Auth
+  Token, not the `AC...` Account SID.)
 
 Other synthetic policies: AUT-7710-2245 with postal code M4C 1B5, and AUT-3302-5518 with
 K1N 6N5.

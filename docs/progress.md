@@ -128,11 +128,19 @@
 - [x] Cost guardrails: realtime mini via env var, VOICE_MAX_CALL_SECONDS (wrap-up warning 45 s before), cost per call recorded
 - [x] Tests: 24 escalation, 11 call logic, 8 routes (incl. a whole fake call over the WebSocket with a fake OpenAI), 5 DB (EN/FR synthetic transcripts → voice claim → pipeline)
 - [x] `docs/voice.md` setup guide; frontend history shows escalation reason + summary
-- [ ] User: Twilio number + webhook; voice env vars on Render
-- [ ] Live call: claim number given and analyzed claim in the dashboard; "I'm hurt" escalates
+- [x] Commit (8c3c4bb)
+- [x] User: Twilio trial number + webhook; voice env vars on Render
+- [x] Live call 2026-11-29: identity verified, read-back confirmed, claim number CP-10010 given; the claim was saved as Voice and analyzed (extraction → policy findings)
+- [x] `prompts/voice_agent_v2.md`: the greeting asks the caller to choose English or French, then only that language is used; no repeated confirmations. Signature failures now log whether the URL or the token is wrong (never the token)
+- [ ] Live call: "I'm hurt" escalates; French call
 - [ ] Commit
 
 ## Log
+
+### 2026-11-29: Phase 10 live setup
+- **403 on the webhook (Twilio error 11200, "application error"):** first `PUBLIC_BASE_URL` was missing the final "m" (`.co`), then `TWILIO_AUTH_TOKEN` held the Account SID (`AC...`) instead of the Auth Token. Both are fixed on Render. To make this quick to find next time, a rejected webhook now logs the cause (`Rejected /voice/incoming: ...`).
+- **First live call (CP-10010):** 3 min 14 s, identity verified, analyzed. The recorded cost was $0.29; it's an overestimate, because every realtime token is priced at the audio rate. The transcript from `gpt-transcribe` is less accurate than what the agent heard (for example "AUT4820093" and one garbled line), so adjusters should treat it as a record of the call, not the source for numbers. The caller said a phone number; it's masked before extraction.
+- Follow-ups: price realtime text and audio tokens separately; optionally set the transcription language after the caller chooses one.
 
 ### 2026-11-28/29: Phase 9 complete
 - Render free web service (virginia, Python 3.13.18, rootDir backend) is live. The first deploy failed fast with `ProviderConfigError: OPENAI_MODEL not set`, the intended startup check. Render's GitHub App initially only had access to another account; it was installed on the user's account for `claim-pilot`.

@@ -30,7 +30,8 @@ END_MARK = "claimpilot-end"
 MAX_IDENTITY_ATTEMPTS = 2
 WRAP_UP_SECONDS = 45  # warn the model this long before the hard limit
 WRAP_UP_INSTRUCTIONS = (
-    "The call time limit is almost reached. Briefly tell the caller an adjuster will call "
+    "The call time limit is almost reached. In the caller's chosen language, briefly tell the "
+    "caller an adjuster will call "
     "them back to finish, give the claim number if you have one, say goodbye and call end_call."
 )
 

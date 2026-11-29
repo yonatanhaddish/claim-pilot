@@ -20,6 +20,8 @@ import psycopg
 
 from app.pipeline import AnalysisServices, add_event, analyze_claim, create_claim
 
+PROMPT_NAME = "voice_agent_v2"  # the agent's prompt in prompts/; logged with each call's cost
+
 
 def _norm(value: str) -> str:
     """'aut 4821-0093' → 'AUT48210093', 'm5v2t6' → 'M5V2T6' (speech is messy)."""
@@ -116,8 +118,15 @@ def finalize_call(
             conn.execute(
                 "insert into public.llm_calls (claim_id, step, model, prompt_version,"
                 " tokens_in, tokens_out, latency_ms, cost_usd)"
-                " values (%s, 'voice', %s, 'voice_agent_v1', %s, %s, 0, %s)",
-                (claim_id, record.model, record.tokens_in, record.tokens_out, record.cost_usd),
+                " values (%s, 'voice', %s, %s, %s, %s, 0, %s)",
+                (
+                    claim_id,
+                    record.model,
+                    PROMPT_NAME,
+                    record.tokens_in,
+                    record.tokens_out,
+                    record.cost_usd,
+                ),
             )
     conn.execute(
         """

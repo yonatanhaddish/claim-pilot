@@ -13,7 +13,12 @@ from app.config import Settings
 from app.llm import FakeProvider
 from app.main import create_app
 from app.voice.store import CallRecord
-from app.voice.twilio import sign_stream_token, stream_twiml, verify_stream_token
+from app.voice.twilio import (
+    explain_bad_signature,
+    sign_stream_token,
+    stream_twiml,
+    verify_stream_token,
+)
 
 AUTH_TOKEN = "test-auth-token"
 BASE = "https://claims.example.com"
@@ -92,6 +97,29 @@ def test_unsigned_or_forged_webhooks_are_rejected() -> None:
         "https://evil.example/voice/incoming", form
     )
     assert post_incoming(client, form, wrong).status_code == 403
+
+
+def test_agent_prompt_lets_the_caller_choose_english_or_french() -> None:
+    from app.extraction import load_prompt
+    from app.voice.routes import PROMPT_NAME
+
+    text = load_prompt(PROMPT_NAME).text
+    assert "For English, say English" in text and "Pour le français, dites français" in text
+    assert "use ONLY that language" in text
+    assert "I'm an AI assistant" in text and "enregistré" in text  # disclosure in both
+
+
+def test_bad_signature_is_explained_without_revealing_the_token() -> None:
+    token = "0123456789abcdef0123456789abcdef"
+    form = {"CallSid": "CA1"}
+    real = "https://api.example.com/voice/incoming"
+    signature = RequestValidator(token).compute_signature(real, form)
+    typo = "https://api.example.co/voice/incoming"
+    assert "PUBLIC_BASE_URL is wrong" in explain_bad_signature(token, typo, real, form, signature)
+    wrong_token = explain_bad_signature("x" * 10, real, real, form, signature)
+    assert "TWILIO_AUTH_TOKEN" in wrong_token and "10 characters" in wrong_token
+    assert token not in explain_bad_signature(token + " ", real, real, form, "forged")
+    assert "no X-Twilio-Signature" in explain_bad_signature(token, real, real, form, None)
 
 
 def test_unconfigured_line_politely_says_not_available() -> None:

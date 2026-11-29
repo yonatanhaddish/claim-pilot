@@ -31,6 +31,35 @@ def is_valid_twilio_request(
     return bool(RequestValidator(auth_token).validate(url, params, signature))
 
 
+def explain_bad_signature(
+    auth_token: str,
+    expected_url: str,
+    actual_url: str,
+    params: dict[str, str],
+    signature: str | None,
+) -> str:
+    """Why a signature failed, for the server log. Never includes the token itself.
+
+    Twilio signs the URL it called. If the signature is valid for the URL the
+    request really arrived on, PUBLIC_BASE_URL is wrong; otherwise the token is.
+    """
+    if not signature:
+        return "no X-Twilio-Signature header (not a request from Twilio)"
+    if expected_url != actual_url and is_valid_twilio_request(
+        auth_token, actual_url, params, signature
+    ):
+        return f"PUBLIC_BASE_URL is wrong: Twilio called {actual_url}, expected {expected_url}"
+    token = auth_token.strip()
+    shape = (
+        "looks like an Auth Token (32 hex characters)"
+        if len(token) == 32 and all(c in "0123456789abcdef" for c in token)
+        else f"does NOT look like an Auth Token ({len(auth_token)} characters)"
+    )
+    if token != auth_token:
+        shape += ", has spaces around it"
+    return f"TWILIO_AUTH_TOKEN doesn't match this Twilio account; the configured value {shape}"
+
+
 def sign_stream_token(secret: str, call_sid: str, now: float | None = None) -> str:
     """A token "<expiry>.<hmac>" that is only valid for this CallSid."""
     expires = int((now if now is not None else time.time()) + TOKEN_TTL_SECONDS)

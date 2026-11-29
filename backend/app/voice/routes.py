@@ -30,6 +30,7 @@ from app.voice import store
 from app.voice.call import CallConfig, VoiceCall
 from app.voice.twilio import (
     UNAVAILABLE,
+    explain_bad_signature,
     is_valid_twilio_request,
     say_twiml,
     sign_stream_token,
@@ -40,7 +41,7 @@ from app.voice.twilio import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/voice", tags=["voice"])
-PROMPT_NAME = "voice_agent_v1"
+PROMPT_NAME = store.PROMPT_NAME
 
 
 class RealtimeConnection(Protocol):
@@ -173,9 +174,14 @@ async def incoming_call(request: Request) -> Response:
     base = settings.public_base_url.rstrip("/")
     form = {k: str(v) for k, v in (await request.form()).items()}
     auth_token = settings.twilio_auth_token.get_secret_value()
-    if not is_valid_twilio_request(
-        auth_token, f"{base}/voice/incoming", form, request.headers.get("X-Twilio-Signature")
-    ):
+    expected_url = f"{base}/voice/incoming"
+    signature = request.headers.get("X-Twilio-Signature")
+    if not is_valid_twilio_request(auth_token, expected_url, form, signature):
+        # Behind Render's proxy, the original scheme is in X-Forwarded-Proto.
+        scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
+        actual_url = f"{scheme}://{request.headers.get('host', '')}{request.url.path}"
+        reason = explain_bad_signature(auth_token, expected_url, actual_url, form, signature)
+        logger.warning("Rejected /voice/incoming: %s", reason)
         return Response("Invalid Twilio signature", status_code=403)
     call_sid = form.get("CallSid", "")
     stream_url = base.replace("https://", "wss://", 1).replace("http://", "ws://", 1)
