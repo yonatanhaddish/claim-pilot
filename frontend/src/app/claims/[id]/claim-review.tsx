@@ -94,9 +94,9 @@ export function ClaimReview() {
   }
 
   async function saveEdits(fieldEdits: Record<string, unknown>, note: string) {
-    setClaim(
-      await api.reviewClaim(id, { action: "edit", field_edits: fieldEdits, note: note || null }),
-    );
+    // Only a note, no field changes → "comment": recorded in the history, nothing else changes.
+    const action = Object.keys(fieldEdits).length === 0 ? "comment" : "edit";
+    setClaim(await api.reviewClaim(id, { action, field_edits: fieldEdits, note: note || null }));
   }
 
   async function approve(note: string) {

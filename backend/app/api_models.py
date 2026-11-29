@@ -23,7 +23,10 @@ class CreateClaimRequest(BaseModel):
 
 
 class ReviewRequest(BaseModel):
-    action: Literal["edit", "approve"]
+    action: Literal["edit", "approve", "comment"] = Field(
+        description='"edit": correct fields; "approve": the human decision; '
+        '"comment": add a note to the audit log without changing anything.'
+    )
     field_edits: dict[str, Any] = Field(
         default_factory=dict,
         description='For "edit": field name → corrected value, '

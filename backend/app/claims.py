@@ -10,6 +10,7 @@ existence isn't leaked.
 Review rules (the human-in-the-loop part):
 - "edit": corrected field values are saved as a NEW extraction version
   (model 'human'). The AI's draft is kept. Rules re-run on the edited values.
+- "comment": a note for the audit log only; no field or status change.
 - "approve": only a human, through this function. Blocked for adjusters when a
   senior_review flag is open (a supervisor must approve). A claim that needed
   manual review needs a note explaining the decision.
@@ -215,6 +216,15 @@ def review_claim(
         raise ClaimError("Claim is already approved", 409)
     if status not in REVIEWABLE:
         raise ClaimError(f"Claim must be analyzed before review (status: {status})", 409)
+
+    if request.action == "comment":
+        note = (request.note or "").strip()
+        if not note:
+            raise ClaimError('"comment" needs a note', 422)
+        if request.field_edits:
+            raise ClaimError('"comment" cannot change fields; use "edit" for that', 422)
+        add_event(conn, claim_id, user, "note_added", after={"status": status, "note": note})
+        return
 
     if request.action == "edit":
         latest = _latest_extraction(conn, claim_id)

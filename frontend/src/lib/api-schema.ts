@@ -610,9 +610,10 @@ export interface components {
         ReviewRequest: {
             /**
              * Action
+             * @description "edit": correct fields; "approve": the human decision; "comment": add a note to the audit log without changing anything.
              * @enum {string}
              */
-            action: "edit" | "approve";
+            action: "edit" | "approve" | "comment";
             /**
              * Field Edits
              * @description For "edit": field name → corrected value, e.g. {"date_of_loss": "2026-11-20"}.

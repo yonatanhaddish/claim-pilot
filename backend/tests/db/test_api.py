@@ -305,6 +305,33 @@ def test_invalid_edits_are_rejected(
     assert response.status_code == status
 
 
+def test_comment_adds_a_note_without_changing_the_claim(
+    client_for: ClientFactory, env: dict
+) -> None:
+    client = client_for([valid_extraction(), FINDINGS])
+    claim = create(client, env["adjuster"])
+    response = review(
+        client, claim["id"], env["adjuster"], action="comment", note="Called the customer."
+    )
+    assert response.status_code == 200, response.text
+    after = response.json()
+    assert after["status"] == claim["status"]  # no status change
+    assert after["extraction"] == claim["extraction"]  # no new field version
+    last = after["events"][-1]
+    assert last["action"] == "note_added" and last["after"]["note"] == "Called the customer."
+    # a comment needs a note, and can't carry field changes
+    assert review(client, claim["id"], env["adjuster"], action="comment").status_code == 422
+    bad = review(
+        client,
+        claim["id"],
+        env["adjuster"],
+        action="comment",
+        note="x",
+        field_edits={"location": "Elsewhere"},
+    )
+    assert bad.status_code == 422
+
+
 def test_approve_is_audited_and_final(client_for: ClientFactory, env: dict) -> None:
     client = client_for([valid_extraction(), FINDINGS])
     claim = create(client, env["adjuster"])

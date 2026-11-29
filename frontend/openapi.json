@@ -1539,9 +1539,11 @@
             "type": "string",
             "enum": [
               "edit",
-              "approve"
+              "approve",
+              "comment"
             ],
-            "title": "Action"
+            "title": "Action",
+            "description": "\"edit\": correct fields; \"approve\": the human decision; \"comment\": add a note to the audit log without changing anything."
           },
           "field_edits": {
             "additionalProperties": true,

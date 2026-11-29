@@ -135,8 +135,9 @@ export function FieldsPanel({
       setError((e as Error).message);
       return;
     }
-    if (Object.keys(edits).length === 0) {
-      setError("Nothing changed.");
+    // No field changed but a note was written: that's saved as a note on its own.
+    if (Object.keys(edits).length === 0 && !note.trim()) {
+      setError("Nothing changed. Correct a field or write a note.");
       return;
     }
     setBusy(true);
@@ -197,7 +198,7 @@ export function FieldsPanel({
           ))}
           <div>
             <label htmlFor="edit-note" className="block text-xs font-medium text-slate-600">
-              Note for the audit log (optional)
+              Note for the history (optional; can be saved on its own)
             </label>
             <textarea
               id="edit-note"
