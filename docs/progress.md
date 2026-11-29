@@ -3,9 +3,9 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 9, in progress: backend LIVE at https://claimpilot-api-o4k8.onrender.com, frontend LIVE at https://claim-pilot-topaz.vercel.app, CORS connected. Open issue: an API-key error during the phone test (2026-11-28), not yet diagnosed.
-- **Next up:** finish Phase 9 (live check from a phone), then Phase 10, voice intake
-- **Blockers / needs user action:** fix the API-key error seen on the live site (most likely `OPENAI_API_KEY` on Render: earlier it showed the placeholder text "value"; it must be the full production `sk-...` key; check the claim's status_reason or the Render logs), then redo the phone test. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
+- **Current phase:** Phase 9, done (awaiting "next phase"). Live: https://claim-pilot-topaz.vercel.app (API https://claimpilot-api-o4k8.onrender.com)
+- **Next up:** Phase 10, voice intake (AI phone agent); needs the Realtime permission on the OpenAI key + a Twilio account
+- **Blockers / needs user action:** none. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
 - **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker
@@ -19,7 +19,7 @@
 | 6 | Full pipeline + persistence + telemetry | done |
 | 7 | Frontend (Next.js) | done |
 | 8 | Evaluation + CI quality gate | done |
-| 9 | Deployment | in progress |
+| 9 | Deployment | done |
 | 10 | Voice intake (AI phone agent) | not started |
 | 11 | Documentation + demo | not started |
 
@@ -115,16 +115,19 @@
 - [x] Render Blueprint created; `/health` OK; live smoke test passed (401 without token, roles, 403 metrics) with the rotated Supabase secret key + DB password
 - [x] Vercel project (root `frontend`) with the 3 `NEXT_PUBLIC_*` variables; API URL confirmed in the built bundle
 - [x] `FRONTEND_ORIGIN` = Vercel domain + localhost; preflight 200 for both, 400 for any other origin
-- [ ] End to end from a phone: blocked by an API-key error (to fix next session)
-- [ ] Commit
+- [x] End to end on the live site (2026-11-29): CP-10009 created + edited by the adjuster, approved by the supervisor; note-only save on CP-10008
+- [x] Commit
 
 ## Log
 
-### 2026-11-28: Phase 9 deploy (in progress)
+### 2026-11-28/29: Phase 9 complete
 - Render free web service (virginia, Python 3.13.18, rootDir backend) is live. The first deploy failed fast with `ProviderConfigError: OPENAI_MODEL not set`, the intended startup check. Render's GitHub App initially only had access to another account; it was installed on the user's account for `claim-pilot`.
 - **Secret rotation:** the Render env values (DB password inside `DATABASE_URL`, `SUPABASE_SECRET_KEY`) were pasted into the chat by mistake. The user rotated both (new Supabase secret key, old one deleted; DB password reset) and updated `backend/.env` + Render. The live smoke test passed with the new values. No bare values remain in any env file.
 - Deviation from the build plan: Vercel uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (new Supabase key type) instead of `..._ANON_KEY`. No separate production seed is needed: the live app uses the main Supabase project.
-- Open: API-key error during the phone test, not yet diagnosed (see Blockers).
+- **API-key error on the live site:** Render's `OPENAI_API_KEY` held the whole `.env` line (`OPENAI_API_KEY=sk-...`), so OpenAI returned 401. `/health` and logins still worked because they don't call OpenAI. Fixed in the dashboard. Code fix: OpenAI's raw error text (which includes the start and end of the key) is no longer saved in `status_reason`; errors are described by type + HTTP status + hint (`describe_api_error`).
+- **Note on its own:** saving the correct-fields form with only a note said "Nothing changed". New review action `comment` → audit event `note_added` (no status or field change); DB test added.
+- **Test project password** was reset after it appeared in a test error log (my output filter missed psycopg's conninfo format). DB tests: 50 passed. Total backend 259.
+- Done-when met: the live app works end to end (adjuster creates, corrects and adds a note; supervisor approves; history + metrics).
 
 
 ### 2026-11-24: demo data reset
