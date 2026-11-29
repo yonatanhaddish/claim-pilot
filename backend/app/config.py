@@ -62,6 +62,27 @@ class Settings(BaseSettings):
     openai_price_output_per_1m: float = 0
     openai_embedding_price_per_1m: float = 0
 
+    # --- Voice intake (Phase 10: Twilio phone number ↔ OpenAI Realtime) ---
+    # The realtime model is OPENAI_REALTIME_MODEL above (default to the mini one:
+    # it costs about a third). The caller's words are transcribed by this model:
+    openai_transcribe_model: str | None = None
+    openai_realtime_voice: str = "marin"
+    openai_realtime_price_input_per_1m: float = 0  # audio prices; text is cheaper
+    openai_realtime_price_output_per_1m: float = 0
+    twilio_account_sid: str | None = None
+    # Verifies that webhooks come from Twilio and signs the stream token. Secret.
+    twilio_auth_token: SecretStr | None = None
+    # The public https base URL of this API (e.g. https://x.onrender.com). Twilio
+    # signs the exact URL it called, and the stream URL is built from it.
+    public_base_url: str | None = None
+    # E.164 number to transfer escalated calls to (e.g. +14165550100). Empty =
+    # simulated transfer: the agent says a person will call back, the call ends.
+    voice_transfer_number: str | None = None
+    voice_max_call_seconds: int = 300  # Twilio trial calls are cut at 10 minutes
+    # Phone claims are assigned to this staff member (email); empty = unassigned
+    # (then only supervisors see them).
+    voice_assignee_email: str | None = None
+
     # --- Demo data (seed script) ---
     demo_user_password: SecretStr | None = None
     demo_email_domain: str = "example.com"

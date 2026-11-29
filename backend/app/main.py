@@ -16,6 +16,8 @@ from app.extraction import empty_extraction_payload, extract_claim
 from app.llm import Embedder, LLMProvider, build_embedder, build_provider
 from app.pipeline import AnalysisServices
 from app.schemas import ExtractRequest, ExtractResponse
+from app.voice.routes import Connector, VoiceRuntime
+from app.voice.routes import router as voice_router
 
 
 def create_app(
@@ -23,6 +25,7 @@ def create_app(
     provider: LLMProvider | None = None,
     embedder: Embedder | None = None,
     verifier: TokenVerifier | None = None,
+    voice_connector: Connector | None = None,
 ) -> FastAPI:
     """App factory: lets tests build an app with custom settings, fake AI and test keys."""
     settings = settings or get_settings()
@@ -39,6 +42,8 @@ def create_app(
     app.state.settings = settings
     app.state.services = AnalysisServices.from_settings(settings, llm, embeddings)
     app.state.verifier = verifier or build_verifier(settings)
+    # Phone intake (Phase 10). Inactive (polite "not available") until configured.
+    app.state.voice = VoiceRuntime(settings, app.state.services, connector=voice_connector)
 
     @app.exception_handler(ClaimError)
     def claim_error(_: Request, exc: ClaimError) -> JSONResponse:
@@ -82,6 +87,7 @@ def create_app(
         )
 
     app.include_router(router)
+    app.include_router(voice_router)
     return app
 
 

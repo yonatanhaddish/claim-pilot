@@ -414,6 +414,25 @@
           }
         ]
       }
+    },
+    "/voice/incoming": {
+      "post": {
+        "tags": [
+          "voice"
+        ],
+        "summary": "Incoming Call",
+        "operationId": "incoming_call_voice_incoming_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

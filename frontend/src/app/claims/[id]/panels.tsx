@@ -277,6 +277,13 @@ function eventSummary(event: AuditEvent): string[] {
       lines.push(`${label}: ${formatValue(field, old)} → ${formatValue(field, f.value)}`);
     }
   }
+  if (event.action === "escalated") {
+    // A phone call handed to a human (by the code rules or by the voice agent).
+    if (typeof after.reason === "string") lines.push(`Reason: ${humanize(after.reason)}`);
+    if (typeof after.summary === "string" && after.summary) {
+      lines.push(`Handoff summary: ${after.summary}`);
+    }
+  }
   if (event.action === "approved") {
     const open = after.open_flags as string[] | undefined;
     if (open?.length) lines.push(`Open flags at approval: ${open.map(flagLabel).join(", ")}`);

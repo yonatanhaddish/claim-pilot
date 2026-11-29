@@ -9,6 +9,9 @@ httpx==0.28.1
 psycopg[binary]==3.3.9
 pyjwt[crypto]==2.15.1   # verify Supabase login tokens (ES256 via JWKS)
 cryptography==50.0.2
+twilio==9.13.0          # phone intake: webhook signatures, call transfer
+python-multipart==0.0.34  # FastAPI form parsing (Twilio webhooks are form posts)
+websockets==17.4        # OpenAI Realtime connection (used by the openai SDK)
 
 # Dev / CI
 pytest==9.2.0

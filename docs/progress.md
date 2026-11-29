@@ -3,9 +3,9 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 9, done (awaiting "next phase"). Live: https://claim-pilot-topaz.vercel.app (API https://claimpilot-api-o4k8.onrender.com)
-- **Next up:** Phase 10, voice intake (AI phone agent); needs the Realtime permission on the OpenAI key + a Twilio account
-- **Blockers / needs user action:** none. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
+- **Current phase:** Phase 10, in progress: code, tests and docs done; needs a Twilio number + Render env vars (docs/voice.md), then a live test call
+- **Next up:** live test call (claim number given; 'I'm hurt' escalates), then Phase 11, documentation + demo
+- **Blockers / needs user action:** Twilio account + number with its webhook pointed at /voice/incoming, and the voice env vars on Render (docs/voice.md). Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
 - **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
 
 ## Phase tracker
@@ -20,7 +20,7 @@
 | 7 | Frontend (Next.js) | done |
 | 8 | Evaluation + CI quality gate | done |
 | 9 | Deployment | done |
-| 10 | Voice intake (AI phone agent) | not started |
+| 10 | Voice intake (AI phone agent) | in progress |
 | 11 | Documentation + demo | not started |
 
 ## Phase 1 checklist
@@ -117,6 +117,20 @@
 - [x] `FRONTEND_ORIGIN` = Vercel domain + localhost; preflight 200 for both, 400 for any other origin
 - [x] End to end on the live site (2026-11-29): CP-10009 created + edited by the adjuster, approved by the supervisor; note-only save on CP-10008
 - [x] Commit
+
+## Phase 10 checklist
+- [x] Docs checked 2026-11-29: OpenAI Realtime GA (no `OpenAI-Beta` header; `session.type: realtime`; `audio/pcmu` in and out; `response.output_audio.delta`; tools via `response.done`; gpt-realtime-2.1-mini $10/$20 per 1M audio tokens; 60 min session max), Twilio Media Streams (`<Connect><Stream>` + `<Parameter>`, `media`/`mark`/`clear`, X-Twilio-Signature, call update for transfer), Twilio trial limits (verified callers only, 10 min/call, 75 min)
+- [x] Realtime access confirmed on the user's key; the exact session config (formats, VAD, transcription `gpt-transcribe`, 4 tools, voice) accepted by OpenAI (no audio, no cost)
+- [x] Migration 0800: `call_sessions` gets call_sid, summary, identity_verified, cost_usd; `llm_calls.step` allows 'voice'. Applied to main + test projects
+- [x] `app/voice/`: `routes.py` (POST /voice/incoming with signature check → TwiML; WS /voice/stream with a signed per-call token), `call.py` (relay, barge-in clear + truncate, tools, time limit, polite ending via Twilio mark), `escalation.py` (code-level, EN/FR, negation-aware), `store.py` (identity check, mid-call claim number, finalize → pipeline), `twilio.py`
+- [x] `prompts/voice_agent_v1.md`: AI + recording disclosure, identity check, collect facts, read back + confirm, claim number + next steps, EN/FR, escalation rules, never coverage/amounts
+- [x] Escalation: transfer with `<Dial>` when VOICE_TRANSFER_NUMBER is set, simulated otherwise; reason + handoff summary saved (`escalated` audit event, call_sessions)
+- [x] Cost guardrails: realtime mini via env var, VOICE_MAX_CALL_SECONDS (wrap-up warning 45 s before), cost per call recorded
+- [x] Tests: 24 escalation, 11 call logic, 8 routes (incl. a whole fake call over the WebSocket with a fake OpenAI), 5 DB (EN/FR synthetic transcripts → voice claim → pipeline)
+- [x] `docs/voice.md` setup guide; frontend history shows escalation reason + summary
+- [ ] User: Twilio number + webhook; voice env vars on Render
+- [ ] Live call: claim number given and analyzed claim in the dashboard; "I'm hurt" escalates
+- [ ] Commit
 
 ## Log
 

@@ -45,3 +45,22 @@ services:
         sync: false
       - key: OPENAI_EMBEDDING_PRICE_PER_1M
         sync: false
+      # --- voice intake (Phase 10) ---
+      - key: OPENAI_REALTIME_MODEL
+        sync: false
+      - key: OPENAI_TRANSCRIBE_MODEL
+        sync: false
+      - key: OPENAI_REALTIME_PRICE_INPUT_PER_1M
+        sync: false
+      - key: OPENAI_REALTIME_PRICE_OUTPUT_PER_1M
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN # secret
+        sync: false
+      - key: PUBLIC_BASE_URL # https://<service>.onrender.com
+        sync: false
+      - key: VOICE_TRANSFER_NUMBER # optional; empty = simulated transfer
+        sync: false
+      - key: VOICE_ASSIGNEE_EMAIL # e.g. adjuster@example.com
+        sync: false
