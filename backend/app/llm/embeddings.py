@@ -24,7 +24,7 @@ from typing import Any, Protocol
 
 import openai
 
-from app.llm.base import LLMError
+from app.llm.base import LLMError, describe_api_error
 
 # Must match the vector(1536) column in policy_chunks (migration 0400).
 EMBEDDING_DIMENSIONS = 1536
@@ -67,7 +67,7 @@ class OpenAIEmbedder:
             try:
                 response = self._client.embeddings.create(model=self.model, input=batch)
             except openai.APIError as exc:
-                raise LLMError(f"Embedding call failed: {type(exc).__name__}: {exc}") from exc
+                raise LLMError(f"Embedding call failed: {describe_api_error(exc)}") from exc
             # Sort by index: the API documents order, but be explicit about it.
             vectors.extend(item.embedding for item in sorted(response.data, key=lambda d: d.index))
             tokens += response.usage.prompt_tokens if response.usage else 0

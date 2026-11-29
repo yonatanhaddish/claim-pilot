@@ -12,7 +12,7 @@ from typing import Any
 
 import openai
 
-from app.llm.base import LLMError, LLMOutputError, LLMUsage
+from app.llm.base import LLMError, LLMOutputError, LLMUsage, describe_api_error
 
 
 class OpenAIProvider:
@@ -60,7 +60,7 @@ class OpenAIProvider:
         try:
             response = self._client.responses.create(**kwargs)
         except openai.APIError as exc:  # network, auth, rate limit, server error...
-            raise LLMError(f"OpenAI call failed: {type(exc).__name__}: {exc}") from exc
+            raise LLMError(f"OpenAI call failed: {describe_api_error(exc)}") from exc
         latency_ms = int((time.perf_counter() - started) * 1000)
 
         usage = LLMUsage(

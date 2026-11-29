@@ -16,6 +16,7 @@ from app.llm import (
     ProviderConfigError,
     build_embedder,
 )
+from app.llm.base import describe_api_error
 from app.llm.embeddings import EMBEDDING_DIMENSIONS
 
 
@@ -109,6 +110,25 @@ def test_api_errors_become_llm_errors() -> None:
     error = openai.APIConnectionError(request=request)
     with pytest.raises(LLMError, match="Embedding call failed"):
         make_embedder(StubEmbeddings(error=error)).embed(["a"])
+
+
+def test_auth_errors_never_carry_key_fragments() -> None:
+    request = httpx.Request("POST", "https://api.openai.com/v1/embeddings")
+    response = httpx.Response(401, request=request)
+    error = openai.AuthenticationError(
+        "Incorrect API key provided: sk-abc***********wxyz.", response=response, body=None
+    )
+    with pytest.raises(LLMError) as caught:
+        make_embedder(StubEmbeddings(error=error)).embed(["a"])
+    message = str(caught.value)
+    assert "sk-abc" not in message and "wxyz" not in message
+    assert "HTTP 401" in message and "API key is invalid" in message
+
+
+def test_describe_api_error_without_a_response() -> None:
+    request = httpx.Request("POST", "https://api.openai.com/v1/responses")
+    message = describe_api_error(openai.APIConnectionError(request=request))
+    assert message == "APIConnectionError (no response from OpenAI)"
 
 
 # --- build_embedder -------------------------------------------------------------------
