@@ -10,7 +10,7 @@ import psycopg
 
 from app.llm import FakeEmbedder, FakeProvider
 from app.pipeline import AnalysisServices
-from app.voice.store import CallRecord, finalize_call, identity_matches, register_claim
+from app.voice.store import CallRecord, finalize_call, find_policy_phone, register_claim
 from tests.db.test_api import FINDINGS, NoCommit
 from tests.fixtures import valid_extraction
 
@@ -52,16 +52,49 @@ def record(transcript: str, **kwargs: object) -> CallRecord:
     return CallRecord(**data)
 
 
-def test_identity_check_against_synthetic_policies(db: psycopg.Connection) -> None:
-    db.execute(
-        "insert into public.insured_policies (policy_number, holder_name, postal_code,"
-        " effective_from, effective_to) values ('AUT-9999-0001', 'Test Holder', 'M5V 2T6',"
-        " '2026-01-01', '2026-12-31')"
+def add_policy(db: psycopg.Connection) -> str:
+    row = db.execute(
+        "insert into public.insured_policies (policy_number, holder_name, postal_code, phone,"
+        " province, effective_from, effective_to) values ('AUT-9999-0001', 'Test Holder',"
+        " 'M5V 2T6', '+14165559999', 'ON', '2026-01-01', '2026-12-31') returning id"
+    ).fetchone()
+    assert row is not None
+    return row[0]
+
+
+def test_identity_lookup_by_name_phone_and_province(db: psycopg.Connection) -> None:
+    policy_id = add_policy(db)
+    # speech-to-text formatting varies: spacing, dashes, "Ontario" vs "ON", a letter off
+    assert find_policy_phone(db, "test holder", "(416) 555-9999", "Ontario") == (
+        policy_id,
+        "+14165559999",
     )
-    # speech-to-text formatting varies: case, spaces and dashes are ignored
-    assert identity_matches(db, "aut 9999 0001", "m5v2t6")
-    assert not identity_matches(db, "AUT-9999-0001", "K1A 0B1")  # wrong postal code
-    assert not identity_matches(db, "", "")
+    assert find_policy_phone(db, "Test Holdr", "416 555 9999", "ON") is not None
+    assert find_policy_phone(db, "Test Holder", "416 555 9999", "Quebec") is None  # province
+    assert find_policy_phone(db, "Other Person", "416 555 9999", "ON") is None  # name
+    assert find_policy_phone(db, "Test Holder", "416 555 0000", "ON") is None  # phone
+    assert find_policy_phone(db, "", "", "") is None
+
+
+def test_demo_policies_have_synthetic_phones(db: psycopg.Connection) -> None:
+    rows = db.execute(
+        "select phone, province from public.insured_policies where policy_number = 'AUT-4821-0093'"
+    ).fetchall()
+    for phone, province in rows:  # present once seeded/migrated
+        assert phone.startswith("+1") and "555" in phone and province == "ON"
+
+
+def test_verified_call_links_the_claim_to_the_callers_policy(db: psycopg.Connection) -> None:
+    policy_id = add_policy(db)
+    claim_id = finalize_call(
+        NoCommit(db),  # type: ignore[arg-type]
+        record(EN_TRANSCRIPT, identity_verified=True, insured_policy_id=policy_id),
+        None,
+    )
+    linked = db.execute(
+        "select insured_policy_id from public.claims where id = %s", (claim_id,)
+    ).fetchone()
+    assert linked == (policy_id,)
 
 
 def test_call_becomes_an_analyzed_voice_claim(

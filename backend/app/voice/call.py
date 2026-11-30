@@ -10,7 +10,9 @@ with plain dicts (tests/test_voice_call.py). app/voice/routes.py does the I/O.
                          Twilio "clear" (stop playback) + OpenAI truncate (so the
                          model knows what the caller actually heard)
     caller sentence transcribed → transcript + code-level escalation check
-    model calls a tool   verify_identity / submit_claim / escalate_to_human / end_call
+    model calls a tool   send_verification_code / check_verification_code (text-message
+                         code; submit_claim is refused until it passes) / submit_claim /
+                         escalate_to_human / end_call
 
 Ending a call politely: the farewell or handoff line is spoken first, then we
 send Twilio a "mark"; Twilio echoes it once that audio has finished playing,
@@ -27,7 +29,14 @@ from app.voice.escalation import detect_escalation
 
 Out = tuple[Literal["twilio", "openai", "end"], dict[str, Any]]
 END_MARK = "claimpilot-end"
-MAX_IDENTITY_ATTEMPTS = 2
+MAX_CODE_SENDS = 2  # the caller may correct their details once
+MAX_CODE_CHECKS = 3  # wrong codes before the call is handed to a person
+IDENTITY_FAILED = "identity_not_verified"
+# Same answer whether or not the details matched, so callers can't probe who is insured.
+CODE_SENT_REPLY = (
+    "Tell the caller: if these details match a policy, a code was just texted to the phone "
+    "number on file. Ask them to read the code out."
+)
 WRAP_UP_SECONDS = 45  # warn the model this long before the hard limit
 WRAP_UP_INSTRUCTIONS = (
     "The call time limit is almost reached. In the caller's chosen language, briefly tell the "
@@ -47,21 +56,34 @@ ESCALATION_REASONS = [
 TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
-        "name": "verify_identity",
-        "description": "Check the caller's policy number and postal code against our records.",
+        "name": "send_verification_code",
+        "description": "Identity step 1: look up the caller's policy by full name, phone number "
+        "and province, and text a one-time code to the phone on file.",
         "parameters": {
             "type": "object",
             "properties": {
-                "policy_number": {"type": "string", "description": "e.g. AUT-4821-0093"},
-                "postal_code": {"type": "string", "description": "e.g. M5V 2T6"},
+                "full_name": {"type": "string", "description": "e.g. Jordan Rivera"},
+                "phone_number": {"type": "string", "description": "e.g. 416 555 0193"},
+                "province": {"type": "string", "description": "e.g. Ontario"},
             },
-            "required": ["policy_number", "postal_code"],
+            "required": ["full_name", "phone_number", "province"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "check_verification_code",
+        "description": "Identity step 2: check the code the caller read out.",
+        "parameters": {
+            "type": "object",
+            "properties": {"code": {"type": "string", "description": "digits only, e.g. 123456"}},
+            "required": ["code"],
         },
     },
     {
         "type": "function",
         "name": "submit_claim",
         "description": "Register the claim AFTER the caller confirmed your read-back summary. "
+        "Only works once the caller's identity is verified. "
         "Returns the claim number to give the caller.",
         "parameters": {
             "type": "object",
@@ -99,9 +121,16 @@ class VoiceTools(Protocol):
 
     can_transfer: bool
 
-    async def verify_identity(self, policy_number: str, postal_code: str) -> bool: ...
+    # (policy id, phone on file) if name + phone + province match a policy, else None
+    async def find_policy(
+        self, full_name: str, phone: str, province: str
+    ) -> tuple[Any, str] | None: ...
 
-    async def register_claim(self, transcript: str) -> str: ...  # returns the claim number
+    async def send_code(self, phone: str) -> bool: ...  # text a one-time code
+
+    async def check_code(self, phone: str, code: str) -> bool: ...
+
+    async def register_claim(self, transcript: str, insured_policy_id: Any) -> str: ...
 
 
 @dataclass
@@ -123,7 +152,9 @@ class VoiceCall:
     call_sid: str | None = None
     transcript: list[tuple[str, str]] = field(default_factory=list)  # (speaker, text)
     identity_verified: bool = False
-    identity_attempts: int = 0
+    insured_policy_id: Any = None  # set only after a correct code
+    code_sends: int = 0
+    code_checks: int = 0
     claim_number: str | None = None
     summary: str | None = None
     escalation_reason: str | None = None
@@ -133,6 +164,8 @@ class VoiceCall:
     tokens_out: int = 0
     started_at: float = 0.0
     _warned: bool = False
+    # the policy the code was sent for; never shown to the model
+    _pending: tuple[Any, str] | None = None
     # barge-in bookkeeping
     _latest_media_ms: int = 0
     _item_id: str | None = None
@@ -311,20 +344,59 @@ class VoiceCall:
             args = {}
         result: dict[str, Any]
         follow_up: dict[str, Any] = {}
-        if name == "verify_identity":
-            self.identity_attempts += 1
-            ok = await self.tools.verify_identity(
-                str(args.get("policy_number", "")), str(args.get("postal_code", ""))
-            )
-            self.identity_verified = self.identity_verified or ok
-            result = {"verified": ok}
-            if not ok and self.identity_attempts >= MAX_IDENTITY_ATTEMPTS:
-                result["note"] = "Stop asking; an adjuster will verify identity later. Continue."
+        if name == "send_verification_code":
+            if self.identity_verified:
+                result = {"verified": True, "note": "Already verified. Ask how you can help."}
+            elif self.code_sends >= MAX_CODE_SENDS:
+                return self._identity_failed(call_id)
+            else:
+                self.code_sends += 1
+                found = await self.tools.find_policy(
+                    str(args.get("full_name", "")),
+                    str(args.get("phone_number", "")),
+                    str(args.get("province", "")),
+                )
+                if found is not None and await self.tools.send_code(found[1]):
+                    self._pending = found
+                result = {"status": "sent_if_matched", "note": CODE_SENT_REPLY}
+        elif name == "check_verification_code":
+            if self.identity_verified:
+                result = {"verified": True, "note": "Already verified. Ask how you can help."}
+            else:
+                self.code_checks += 1
+                ok = self._pending is not None and await self.tools.check_code(
+                    self._pending[1], str(args.get("code", ""))
+                )
+                if ok and self._pending is not None:
+                    self.identity_verified = True
+                    self.insured_policy_id = self._pending[0]
+                    result = {
+                        "verified": True,
+                        "note": "Say the identity is verified (once), then ask how you can help.",
+                    }
+                elif self.code_checks >= MAX_CODE_CHECKS:
+                    return self._identity_failed(call_id)
+                else:
+                    result = {
+                        "verified": False,
+                        "attempts_left": MAX_CODE_CHECKS - self.code_checks,
+                        "note": "Ask them to read the code again, or re-check their name, "
+                        "phone number and province and send a new code.",
+                    }
         elif name == "submit_claim":
-            self.summary = str(args.get("summary") or self.summary or "")
-            if self.claim_number is None:
-                self.claim_number = await self.tools.register_claim(self.transcript_text())
-            result = {"claim_number": self.claim_number}
+            if not self.identity_verified:
+                # Enforced here, not just in the prompt: no claim from an unverified caller.
+                result = {
+                    "error": "Identity not verified. Do not take the claim; "
+                    "finish the code check first."
+                }
+            else:
+                self.summary = str(args.get("summary") or self.summary or "")
+                if self.claim_number is None:
+                    self.claim_number = await self.tools.register_claim(
+                        self.transcript_text(), self.insured_policy_id
+                    )
+                result = {"claim_number": self.claim_number}
         elif name == "escalate_to_human":
             reason = (
                 args.get("reason") if args.get("reason") in ESCALATION_REASONS else "caller_request"
@@ -336,6 +408,21 @@ class VoiceCall:
             follow_up = {"instructions": self._handoff_line(self.escalation_reason)}
         else:
             result = {"error": f"unknown tool {name}"}
+        return self._tool_reply(call_id, result, follow_up)
+
+    def _identity_failed(self, call_id: str) -> list[Out]:
+        """Out of attempts: hand the call to a person (decided in code, not by the model)."""
+        self.escalation_reason = self.escalation_reason or IDENTITY_FAILED
+        self.summary = self.summary or "The caller could not be verified by text-message code."
+        self.ending = "transfer"
+        line = "First say you couldn't verify their identity. Then, " + self._handoff_line(
+            IDENTITY_FAILED
+        )
+        return self._tool_reply(call_id, {"verified": False}, {"instructions": line})
+
+    def _tool_reply(
+        self, call_id: str, result: dict[str, Any], follow_up: dict[str, Any]
+    ) -> list[Out]:
         response: dict[str, Any] = {"type": "response.create"}
         if follow_up:
             response["response"] = follow_up

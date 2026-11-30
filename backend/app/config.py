@@ -82,6 +82,12 @@ class Settings(BaseSettings):
     # Phone claims are assigned to this staff member (email); empty = unassigned
     # (then only supervisors see them).
     voice_assignee_email: str | None = None
+    # Identity check by text-message code: a Twilio Verify Service (VA...).
+    twilio_verify_service_sid: str | None = None
+    # DEMO ONLY: the synthetic policies have 555 numbers that can't receive texts,
+    # so codes go to this E.164 number instead (your own, verified, mobile).
+    # Leave empty in a real deployment: codes then go to the phone on the policy.
+    voice_demo_phone: str | None = None
 
     # --- Demo data (seed script) ---
     demo_user_password: SecretStr | None = None

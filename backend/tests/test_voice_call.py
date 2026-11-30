@@ -6,21 +6,36 @@ import json
 
 from app.voice.call import END_MARK, CallConfig, VoiceCall
 
+POLICY_ID = "policy-1"
+GOOD_CODE = "123456"
+
 
 class FakeTools:
-    def __init__(self, can_transfer: bool = False, identity_ok: bool = True) -> None:
+    """Stands in for the DB + Twilio Verify. Only 'Jordan Rivera' is on file."""
+
+    def __init__(self, can_transfer: bool = False) -> None:
         self.can_transfer = can_transfer
-        self.identity_ok = identity_ok
-        self.verified: list[tuple[str, str]] = []
-        self.registered: list[str] = []
+        self.texts_sent: list[str] = []
+        self.registered: list[tuple[str, object]] = []
 
-    async def verify_identity(self, policy_number: str, postal_code: str) -> bool:
-        self.verified.append((policy_number, postal_code))
-        return self.identity_ok
+    async def find_policy(self, full_name: str, phone: str, province: str):  # type: ignore[no-untyped-def]
+        if full_name == "Jordan Rivera" and phone == "416 555 0193" and province == "Ontario":
+            return POLICY_ID, "+14165550193"
+        return None
 
-    async def register_claim(self, transcript: str) -> str:
-        self.registered.append(transcript)
+    async def send_code(self, phone: str) -> bool:
+        self.texts_sent.append(phone)
+        return True
+
+    async def check_code(self, phone: str, code: str) -> bool:
+        return phone == "+14165550193" and code == GOOD_CODE
+
+    async def register_claim(self, transcript: str, insured_policy_id: object) -> str:
+        self.registered.append((transcript, insured_policy_id))
         return "CP-10042"
+
+
+JORDAN = {"full_name": "Jordan Rivera", "phone_number": "416 555 0193", "province": "Ontario"}
 
 
 class Clock:
@@ -71,7 +86,8 @@ def test_session_uses_phone_audio_and_configured_models() -> None:
     assert session["audio"]["output"]["format"] == {"type": "audio/pcmu"}
     assert session["audio"]["input"]["transcription"] == {"model": "transcribe-model"}
     assert {t["name"] for t in session["tools"]} == {
-        "verify_identity", "submit_claim", "escalate_to_human", "end_call"
+        "send_verification_code", "check_verification_code", "submit_claim",
+        "escalate_to_human", "end_call",
     }  # fmt: skip
 
 
@@ -158,31 +174,80 @@ def test_nobody_hurt_does_not_escalate() -> None:
     assert call.escalation_reason is None and call.ending is None
 
 
-def test_identity_tool_and_attempt_limit() -> None:
-    tools = FakeTools(identity_ok=False)
+def reply(out: list) -> dict:  # type: ignore[type-arg]
+    """The tool result we sent back to the model."""
+    return json.loads(out[0][1]["item"]["output"])
+
+
+def verify(call: VoiceCall, details: dict | None = None, code: str = GOOD_CODE) -> dict:  # type: ignore[type-arg]
+    run(call.on_openai(tool_call("send_verification_code", details or JORDAN)))
+    return reply(run(call.on_openai(tool_call("check_verification_code", {"code": code}))))
+
+
+def test_correct_code_verifies_the_caller_and_links_their_policy() -> None:
+    tools = FakeTools()
     call = make_call(tools)
-    out = run(
-        call.on_openai(tool_call("verify_identity", {"policy_number": "X", "postal_code": "Y"}))
-    )
-    result = json.loads(out[0][1]["item"]["output"])
-    assert result == {"verified": False}
-    assert out[1] == ("openai", {"type": "response.create"})
-    out = run(
-        call.on_openai(tool_call("verify_identity", {"policy_number": "X", "postal_code": "Y"}))
-    )
-    assert "Stop asking" in json.loads(out[0][1]["item"]["output"])["note"]
-    assert not call.identity_verified and tools.verified == [("X", "Y"), ("X", "Y")]
-    assert call.tokens_in == 200 and call.tokens_out == 100
+    out = run(call.on_openai(tool_call("send_verification_code", JORDAN)))
+    assert reply(out)["status"] == "sent_if_matched"
+    assert tools.texts_sent == ["+14165550193"]  # the phone ON FILE gets the code
+    out = run(call.on_openai(tool_call("check_verification_code", {"code": GOOD_CODE})))
+    assert reply(out)["verified"] is True
+    assert call.identity_verified and call.insured_policy_id == POLICY_ID
+
+
+def test_unknown_caller_gets_the_same_reply_and_no_text() -> None:
+    tools = FakeTools()
+    call = make_call(tools)
+    stranger = {"full_name": "Someone Else", "phone_number": "416 555 0000", "province": "Ontario"}
+    known = reply(run(call.on_openai(tool_call("send_verification_code", JORDAN))))
+    unknown = reply(run(make_call(tools).on_openai(tool_call("send_verification_code", stranger))))
+    assert known == unknown  # can't be used to find out who is insured
+    assert tools.texts_sent == ["+14165550193"]
+
+
+def test_no_claim_is_taken_before_verification() -> None:
+    tools = FakeTools()
+    call = make_call(tools)
+    out = run(call.on_openai(tool_call("submit_claim", {"summary": "Rear-end."})))
+    assert "not verified" in reply(out)["error"]
+    assert tools.registered == [] and call.claim_number is None
+
+
+def test_three_wrong_codes_hand_the_call_to_a_person() -> None:
+    call = make_call()
+    run(call.on_openai(tool_call("send_verification_code", JORDAN)))
+    for _ in range(2):
+        out = run(call.on_openai(tool_call("check_verification_code", {"code": "000000"})))
+        assert reply(out)["verified"] is False and call.ending is None
+    out = run(call.on_openai(tool_call("check_verification_code", {"code": "000000"})))
+    assert call.escalation_reason == "identity_not_verified" and call.ending == "transfer"
+    assert "couldn't verify" in out[1][1]["response"]["instructions"]
+    assert not call.identity_verified
+
+
+def test_codes_can_be_resent_once_then_hand_off() -> None:
+    tools = FakeTools()
+    call = make_call(tools)
+    typo = {**JORDAN, "phone_number": "416 555 0199"}
+    run(call.on_openai(tool_call("send_verification_code", typo)))  # no match: nothing sent
+    run(call.on_openai(tool_call("send_verification_code", JORDAN)))  # corrected: sent
+    assert tools.texts_sent == ["+14165550193"]
+    run(call.on_openai(tool_call("send_verification_code", JORDAN)))  # third request
+    assert call.escalation_reason == "identity_not_verified"
 
 
 def test_submit_claim_returns_a_real_claim_number_once() -> None:
     tools = FakeTools()
     call = make_call(tools)
+    verify(call)
     call.transcript.append(("caller", "rear-ended on Queen St"))
     out = run(call.on_openai(tool_call("submit_claim", {"summary": "Rear-end, Queen St."})))
-    assert json.loads(out[0][1]["item"]["output"]) == {"claim_number": "CP-10042"}
+    assert reply(out) == {"claim_number": "CP-10042"}
     run(call.on_openai(tool_call("submit_claim", {"summary": "again"})))
-    assert len(tools.registered) == 1 and "Queen St" in tools.registered[0]
+    assert len(tools.registered) == 1
+    transcript, policy_id = tools.registered[0]
+    assert "Queen St" in transcript and policy_id == POLICY_ID
+    assert call.tokens_in > 0
 
 
 def test_model_escalation_uses_simulated_handoff_without_a_transfer_number() -> None:

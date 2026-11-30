@@ -36,6 +36,8 @@ DEMO_POLICIES = [
         "policy_number": "AUT-4821-0093",
         "holder_name": "Jordan Rivera",
         "postal_code": "M5V 2T6",
+        "phone": "+14165550193",
+        "province": "ON",
         "effective_from": "2026-03-01",
         "effective_to": "2027-02-28",
         "vehicle_year": 2019,
@@ -46,6 +48,8 @@ DEMO_POLICIES = [
         "policy_number": "AUT-7710-2245",
         "holder_name": "Priya Nair",
         "postal_code": "M4C 1B5",
+        "phone": "+14165550245",
+        "province": "ON",
         "effective_from": "2026-06-15",
         "effective_to": "2027-06-14",
         "vehicle_year": 2021,
@@ -56,6 +60,8 @@ DEMO_POLICIES = [
         "policy_number": "AUT-3302-5518",
         "holder_name": "Sam Tran",
         "postal_code": "K1N 6N5",
+        "phone": "+16135550518",
+        "province": "ON",
         "effective_from": "2026-01-01",
         "effective_to": "2026-12-31",
         "vehicle_year": 2017,
@@ -193,13 +199,15 @@ def seed_database(conn: psycopg.Connection, emails: dict[str, str]) -> dict[str,
             row = conn.execute(
                 """
                 insert into public.insured_policies
-                  (policy_number, holder_name, postal_code, effective_from, effective_to,
-                   vehicle_year, vehicle_make, vehicle_model)
+                  (policy_number, holder_name, postal_code, phone, province,
+                   effective_from, effective_to, vehicle_year, vehicle_make, vehicle_model)
                 values (%(policy_number)s, %(holder_name)s, %(postal_code)s,
+                        %(phone)s, %(province)s,
                         %(effective_from)s, %(effective_to)s,
                         %(vehicle_year)s, %(vehicle_make)s, %(vehicle_model)s)
                 on conflict (policy_number) do update set
                   holder_name = excluded.holder_name, postal_code = excluded.postal_code,
+                  phone = excluded.phone, province = excluded.province,
                   effective_from = excluded.effective_from, effective_to = excluded.effective_to,
                   vehicle_year = excluded.vehicle_year, vehicle_make = excluded.vehicle_make,
                   vehicle_model = excluded.vehicle_model

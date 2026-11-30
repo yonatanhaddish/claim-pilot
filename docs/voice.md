@@ -1,9 +1,11 @@
 # Voice intake: report a claim by phone
 
 A caller dials a Twilio number and talks to an AI agent (OpenAI Realtime). The agent:
-1. says it's an AI and that the call is recorded
-2. checks identity
-3. takes the claim and reads it back
+1. says it's an AI and that the call is recorded, and lets the caller choose English or
+   French
+2. checks identity: full name, phone number and province, then a **one-time code texted
+   to the phone on the policy** (Twilio Verify)
+3. asks how it can help, takes the claim and reads it back
 4. gives a claim number
 
 The call is then saved, and the claim is analyzed like any other. It shows up in the
@@ -18,9 +20,29 @@ caller ──phone──► Twilio ──POST /voice/incoming──► API (sign
 ```
 
 Code: `backend/app/voice/` (`routes.py` I/O, `call.py` logic, `escalation.py` rules,
-`store.py` DB, `twilio.py` TwiML/signatures). Prompt: `backend/prompts/voice_agent_v2.md`
-(v2: the greeting asks "English or French?", then the whole call uses only that language).
-Docs checked on 2026-11-29 (OpenAI Realtime GA, Twilio Media Streams).
+`store.py` DB, `otp.py` text-message codes, `twilio.py` TwiML/signatures). Prompt:
+`backend/prompts/voice_agent_v3.md`. Docs checked on 2026-11-29 (OpenAI Realtime GA,
+Twilio Media Streams, Twilio Verify).
+
+## Identity check (enforced in code)
+
+1. The caller gives their **full name, phone number and province**. `find_policy_phone`
+   matches them against the insured policies. It ignores case, accents and phone
+   formatting, accepts "Ontario" or "ON", and allows a one-letter slip in the name.
+2. If they match, **Twilio Verify texts a code to the phone on the policy**. Twilio
+   creates, expires (10 minutes) and checks the code, so the app never sees it.
+3. The agent gets **the same reply whether or not the details matched** ("if these match
+   a policy, a code was sent"), so the line can't be used to find out who is insured.
+4. The caller reads the code out, and the agent checks it.
+   - Correct: the claim is linked to that policy, so the coverage rules run.
+   - Wrong: the caller can try 3 codes and request a code twice. After that, code (not
+     the model) hands the call to a person, with reason **Identity not verified**.
+5. `submit_claim` **refuses to run until the code check has passed**. The only thing
+   allowed before verification is an emergency handoff (injury or at the scene).
+
+**Demo phone:** the synthetic policies have 555 numbers, which can't receive texts. With
+`VOICE_DEMO_PHONE` set (your own verified mobile), the codes go there instead. In a real
+deployment it stays empty, and codes go to the policy's phone.
 
 ## Escalation to a human
 
@@ -64,6 +86,11 @@ ends.
    | `PUBLIC_BASE_URL` | `https://<your-render-service>.onrender.com` (no trailing slash) |
    | `VOICE_ASSIGNEE_EMAIL` | `adjuster@example.com` (who gets phone claims) |
    | `VOICE_TRANSFER_NUMBER` | optional, e.g. your mobile as `+1416...`; empty = simulated |
+   | `TWILIO_VERIFY_SERVICE_SID` | Twilio Console → Verify → Services → Create (`VA...`) |
+   | `VOICE_DEMO_PHONE` | your verified mobile, `+1` and 10 digits; receives the codes |
+
+   A trial account texts codes only to verified numbers. Each successful check costs about
+   $0.05 plus the SMS.
 
 5. **Wake the server first.** Render's free tier sleeps, and Twilio waits only a few
    seconds. Open `https://<your-render-service>.onrender.com/health` and wait until it
@@ -71,10 +98,12 @@ ends.
 
 ## Try it
 
-- Call the number. Give **policy AUT-4821-0093** and **postal code M5V 2T6** (synthetic
-  Jordan Rivera). Describe a fender-bender, confirm the read-back, and note the claim
-  number.
+- Call the number and say **"English"**. Give the name **Jordan Rivera**, the phone
+  number **416 555 0193** and the province **Ontario**. Read out the code texted to your
+  phone. Then describe a fender-bender, confirm the read-back, and note the claim number.
 - About 20 seconds after hanging up, the claim appears in the queue as **Voice**, analyzed.
+- Read three wrong codes: the agent says it couldn't verify you, and hands off (**Reason:
+  Identity not verified**).
 - Call again and say **"I'm hurt"**. The agent hands off at once, and the claim's History
   shows **Escalated · Reason: Injury**.
 - French: after the greeting, say **« français »**. The rest of the call is in French.
@@ -83,8 +112,8 @@ ends.
   wrong, without printing the token. (`TWILIO_AUTH_TOKEN` is the hidden 32-character Auth
   Token, not the `AC...` Account SID.)
 
-Other synthetic policies: AUT-7710-2245 with postal code M4C 1B5, and AUT-3302-5518 with
-K1N 6N5.
+Other synthetic policyholders, all in Ontario: **Priya Nair** (416 555 0245) and **Sam
+Tran** (613 555 0518).
 
 ## Cost and limits
 

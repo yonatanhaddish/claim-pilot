@@ -64,3 +64,7 @@ services:
         sync: false
       - key: VOICE_ASSIGNEE_EMAIL # e.g. adjuster@example.com
         sync: false
+      - key: TWILIO_VERIFY_SERVICE_SID # VA..., for the text-message identity code
+        sync: false
+      - key: VOICE_DEMO_PHONE # demo only: your mobile, receives the codes
+        sync: false

@@ -132,7 +132,9 @@
 - [x] User: Twilio trial number + webhook; voice env vars on Render
 - [x] Live call 2026-11-29: identity verified, read-back confirmed, claim number CP-10010 given; the claim was saved as Voice and analyzed (extraction → policy findings)
 - [x] `prompts/voice_agent_v2.md`: the greeting asks the caller to choose English or French, then only that language is used; no repeated confirmations. Signature failures now log whether the URL or the token is wrong (never the token)
-- [ ] Live call: "I'm hurt" escalates; French call
+- [x] Identity by text-message code (user request, 2026-11-29): full name + phone + province → Twilio Verify texts a one-time code to the phone on the policy; same reply whether or not the details matched; 3 codes and 2 sends, then a code-enforced handoff (`identity_not_verified`); `submit_claim` refused until verified; the verified policy is linked to the claim. Migration 0900 (phone, province; synthetic 555 numbers; applied to main + test). `VOICE_DEMO_PHONE` receives the codes for the demo. Prompt v3. Tests: 261 unit + 57 DB pass
+- [ ] User: Twilio Verify Service + `TWILIO_VERIFY_SERVICE_SID`, `VOICE_DEMO_PHONE` on Render
+- [ ] Live call: code received and accepted, claim linked to the policy; wrong codes hand off; "I'm hurt" escalates; French call
 - [ ] Commit
 
 ## Log

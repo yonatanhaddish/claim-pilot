@@ -6,8 +6,9 @@
 Point the Twilio number's "A call comes in" webhook (HTTP POST) at
     https://<api>/voice/incoming
 Needs: LLM_PROVIDER=openai, OPENAI_REALTIME_MODEL, OPENAI_TRANSCRIBE_MODEL,
-TWILIO_AUTH_TOKEN, PUBLIC_BASE_URL. Missing any → the caller hears a polite
-"not available" message instead of a broken call.
+TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID, PUBLIC_BASE_URL.
+Missing any → the caller hears a polite "not available" message instead of a
+broken call.
 """
 
 import asyncio
@@ -28,6 +29,7 @@ from app.extraction import load_prompt
 from app.pipeline import AnalysisServices
 from app.voice import store
 from app.voice.call import CallConfig, VoiceCall
+from app.voice.otp import TwilioVerify
 from app.voice.twilio import (
     UNAVAILABLE,
     explain_bad_signature,
@@ -55,13 +57,23 @@ class RealtimeConnection(Protocol):
 Connector = Callable[[str], AbstractAsyncContextManager[RealtimeConnection]]
 
 
+class OneTimeCodes(Protocol):
+    """Text-message codes (Twilio Verify in production, a fake in tests). Blocking."""
+
+    def send(self, phone: str) -> bool: ...
+
+    def check(self, phone: str, code: str) -> bool: ...
+
+
 def missing_voice_settings(settings: Settings) -> list[str]:
     checks = {
         "LLM_PROVIDER=openai": settings.llm_provider == "openai",
         "OPENAI_API_KEY": settings.openai_api_key is not None,
         "OPENAI_REALTIME_MODEL": bool(settings.openai_realtime_model),
         "OPENAI_TRANSCRIBE_MODEL": bool(settings.openai_transcribe_model),
+        "TWILIO_ACCOUNT_SID": bool(settings.twilio_account_sid),
         "TWILIO_AUTH_TOKEN": settings.twilio_auth_token is not None,
+        "TWILIO_VERIFY_SERVICE_SID": bool(settings.twilio_verify_service_sid),
         "PUBLIC_BASE_URL": bool(settings.public_base_url),
         "DATABASE_URL": settings.database_url is not None,
     }
@@ -110,9 +122,22 @@ class VoiceRuntime:
     save_call: Callable[[store.CallRecord], None] | None = None
     background: set[asyncio.Task] = field(default_factory=set)
 
+    otp: OneTimeCodes | None = None  # None → Twilio Verify, built on first use
+
     def db(self) -> psycopg.Connection:
         assert self.settings.database_url is not None
         return psycopg.connect(self.settings.database_url.get_secret_value(), connect_timeout=10)
+
+    def verify(self) -> OneTimeCodes:
+        if self.otp is None:
+            s = self.settings
+            assert s.twilio_account_sid and s.twilio_auth_token and s.twilio_verify_service_sid
+            self.otp = TwilioVerify(
+                s.twilio_account_sid,
+                s.twilio_auth_token.get_secret_value(),
+                s.twilio_verify_service_sid,
+            )
+        return self.otp
 
 
 class DbVoiceTools:
@@ -125,18 +150,30 @@ class DbVoiceTools:
         s = runtime.settings
         self.can_transfer = bool(s.voice_transfer_number and s.twilio_account_sid)
 
-    async def verify_identity(self, policy_number: str, postal_code: str) -> bool:
-        def check() -> bool:
+    async def find_policy(
+        self, full_name: str, phone: str, province: str
+    ) -> tuple[Any, str] | None:
+        def look_up() -> tuple[Any, str] | None:
             with self.runtime.db() as conn:
-                return store.identity_matches(conn, policy_number, postal_code)
+                return store.find_policy_phone(conn, full_name, phone, province)
 
-        return await self.runtime.run_db(check)
+        return await self.runtime.run_db(look_up)
 
-    async def register_claim(self, transcript: str) -> str:
+    def _code_phone(self, phone_on_file: str) -> str:
+        # Demo only: the synthetic policies have 555 numbers that can't receive texts.
+        return self.runtime.settings.voice_demo_phone or phone_on_file
+
+    async def send_code(self, phone: str) -> bool:
+        return await self.runtime.run_db(self.runtime.verify().send, self._code_phone(phone))
+
+    async def check_code(self, phone: str, code: str) -> bool:
+        return await self.runtime.run_db(self.runtime.verify().check, self._code_phone(phone), code)
+
+    async def register_claim(self, transcript: str, insured_policy_id: Any) -> str:
         def create() -> tuple[Any, str]:
             with self.runtime.db() as conn:
                 result = store.register_claim(
-                    conn, transcript, self.runtime.settings.voice_assignee_email
+                    conn, transcript, self.runtime.settings.voice_assignee_email, insured_policy_id
                 )
                 conn.commit()
                 return result
@@ -314,6 +351,7 @@ def _save_in_background(runtime: VoiceRuntime, call: VoiceCall, tools: Any, star
         ended_at=store.utc_now(),
         claim_id=getattr(tools, "claim_id", None),
         identity_verified=call.identity_verified,
+        insured_policy_id=call.insured_policy_id,
         escalation_reason=call.escalation_reason,
         summary=call.summary,
         model=call.config.model,

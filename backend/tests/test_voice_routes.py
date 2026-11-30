@@ -32,7 +32,9 @@ def voice_settings(**overrides: Any) -> Settings:
         "openai_embedding_model": "e",
         "openai_realtime_model": "realtime-mini",
         "openai_transcribe_model": "transcribe",
+        "twilio_account_sid": "AC-test",
         "twilio_auth_token": AUTH_TOKEN,
+        "twilio_verify_service_sid": "VA-test",
         "public_base_url": BASE,
         "database_url": "postgresql://unused",
     }
@@ -106,7 +108,42 @@ def test_agent_prompt_lets_the_caller_choose_english_or_french() -> None:
     text = load_prompt(PROMPT_NAME).text
     assert "For English, say English" in text and "Pour le français, dites français" in text
     assert "use ONLY that language" in text
+    assert "send_verification_code" in text and "check_verification_code" in text
     assert "I'm an AI assistant" in text and "enregistré" in text  # disclosure in both
+
+
+class FakeVerify:
+    def __init__(self) -> None:
+        self.sent: list[str] = []
+
+    def send(self, phone: str) -> bool:
+        self.sent.append(phone)
+        return True
+
+    def check(self, phone: str, code: str) -> bool:
+        return code == "123456"
+
+
+def test_demo_phone_receives_the_codes_for_synthetic_policies() -> None:
+    import asyncio
+
+    from app.voice.routes import DbVoiceTools, VoiceRuntime
+
+    async def inline(func: Any, *args: Any) -> Any:
+        return func(*args)
+
+    def tools_for(settings: Settings) -> tuple[DbVoiceTools, FakeVerify]:
+        verify = FakeVerify()
+        runtime = VoiceRuntime(settings, None, run_db=inline, otp=verify)
+        return DbVoiceTools(runtime, "CA1"), verify
+
+    demo, verify = tools_for(voice_settings(voice_demo_phone="+14165550100"))
+    assert asyncio.run(demo.send_code("+14165550193"))
+    assert verify.sent == ["+14165550100"]  # 555 numbers can't get texts: demo phone does
+    assert asyncio.run(demo.check_code("+14165550193", "123456"))
+    real, verify = tools_for(voice_settings())
+    asyncio.run(real.send_code("+14165550193"))
+    assert verify.sent == ["+14165550193"]  # no demo phone: the number on the policy
 
 
 def test_bad_signature_is_explained_without_revealing_the_token() -> None:
@@ -151,10 +188,16 @@ class FakeTools:
         self.can_transfer = False
         self.claim_id = None
 
-    async def verify_identity(self, policy_number: str, postal_code: str) -> bool:
+    async def find_policy(self, full_name: str, phone: str, province: str) -> tuple[Any, str]:
+        return "policy-1", "+14165550193"
+
+    async def send_code(self, phone: str) -> bool:
         return True
 
-    async def register_claim(self, transcript: str) -> str:
+    async def check_code(self, phone: str, code: str) -> bool:
+        return True
+
+    async def register_claim(self, transcript: str, insured_policy_id: Any) -> str:
         return "CP-10099"
 
 
