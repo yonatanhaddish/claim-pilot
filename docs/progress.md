@@ -3,10 +3,10 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 10 done (2026-11-30). Phone line live on a Twilio trial number
-- **Next up:** Phase 11, documentation + demo (README, ADRs, demo video script; optional for a public demo: caller-ID code delivery for synthetic policies, a daily call cap, Twilio upgrade + always-on Render)
+- **Current phase:** Phase 11 in progress: README + ADRs done (2026-12-01); demo script and public-demo extras next
+- **Next up:** Phase 11 parts 3-4 (user: "later"): `docs/demo-script.md` + video; optional public-demo extras (caller-ID code delivery for synthetic policies, a daily call cap, Twilio upgrade + always-on Render); screenshots of the signed-in screens for the README
 - **Blockers / needs user action:** none. Twilio is a trial: only the user's verified phone can call, and codes go to `VOICE_DEMO_PHONE`. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
-- **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner, the audit-log reset exception, the voice PII exception, identity by text-message code. Latest by Phase 11.
+- **Deferred ADRs:** done (2026-12-01), see `docs/adr/README.md`.
 
 ## Phase tracker
 | # | Phase | Status |
@@ -21,7 +21,7 @@
 | 8 | Evaluation + CI quality gate | done |
 | 9 | Deployment | done |
 | 10 | Voice intake (AI phone agent) | done |
-| 11 | Documentation + demo | not started |
+| 11 | Documentation + demo | in progress |
 
 ## Phase 1 checklist
 - [x] `backend/` structure with placeholder modules (`app/`, `llm/`, `rag/`, `voice/`, `prompts/`, `tests/`)
@@ -141,7 +141,20 @@
 - [x] "I'm hurt" handoff without 911, 3 wrong codes → handoff, French call: covered by automated tests (escalation, call logic, EN/FR DB transcripts); the user accepted Phase 10 without these three live calls (2026-11-30)
 - [x] Commit
 
+## Phase 11 checklist
+- [x] `docs/adr/`: 10 ADRs + index (the build plan's 3: human approval, rules + LLM hybrid, pgvector; plus the 7 deferred: regex PII masking, roles in the API, separate test project, own migration runner, audit-log reset exception, voice PII exception, caller identity by text code)
+- [x] `README.md` rewritten for recruiters: pitch, live link, eval metrics table at the top, architecture diagram, how it works, responsible-AI table, screenshots (`docs/images/`, public pages), stack, layout, local setup (Windows + macOS/Linux), limitations, doc links; all links checked
+- [ ] Screenshots of the signed-in screens (queue, review, metrics); needs the user's login
+- [ ] `docs/demo-script.md` + 2-minute video link in the README
+- [ ] Optional public-demo extras
+- [ ] Commit (parts 1-2 committed)
+
 ## Log
+
+### 2026-12-01: Phase 11 parts 1-2 (README + ADRs)
+- 10 ADRs written from the decisions in this log; each states context, decision, alternatives and consequences, with the real numbers (eval results, costs, known gaps).
+- README rewritten for a recruiter: what it does in one paragraph, eval metrics up front, Mermaid diagram, guardrails and how each is enforced, honest limitations. Screenshots of the landing and login pages captured with headless Chrome; the signed-in screens need a login, so there's a TODO marker in the README.
+- Also on 2026-12-01: the live sign-in broke because Render's `SUPABASE_URL` ended in `.supabase.com` (one extra letter). Found by logging the failing keys URL with `repr()`. Kept from the fix: settings are trimmed of whitespace and zero-width characters, and a key-server failure is a 503 "Sign-in can't be verified right now" instead of 401 "Invalid token".
 
 ### 2026-11-30: UI refresh (user request, between Phase 10 and 11)
 - Brand: cyan-teal (`brand-*` in `globals.css`) on white/slate; approved stays emerald so status colours don't clash. Shared `card`, `btn-primary`, `btn-secondary`, `field` utilities.
