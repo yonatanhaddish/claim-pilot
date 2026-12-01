@@ -16,6 +16,7 @@ as a privileged user that bypasses RLS, so every query must filter by role
 itself (see app/claims.py).
 """
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -25,6 +26,8 @@ import jwt
 import psycopg
 
 from app.config import Settings
+
+logger = logging.getLogger(__name__)
 
 Role = Literal["adjuster", "supervisor"]
 ALGORITHMS = ["ES256", "RS256"]  # asymmetric only: never accept HS256 or "none"
@@ -71,6 +74,15 @@ class TokenVerifier:
                 options={"require": ["exp", "sub", "aud", "iss"]},
                 leeway=30,  # tolerate small clock differences between servers
             )
+        except jwt.PyJWKClientConnectionError as exc:
+            # OUR problem, not the user's: we couldn't download Supabase's public keys
+            # (wrong SUPABASE_URL, DNS or network). Don't call the user's token invalid.
+            logger.error("Could not fetch the Supabase signing keys: %s", exc)
+            raise AuthError(
+                "Sign-in can't be verified right now (the server can't reach the login "
+                "service). Please try again later.",
+                503,
+            ) from exc
         except (jwt.PyJWTError, ValueError) as exc:
             raise AuthError(f"Invalid token: {exc}") from exc
         # Supabase "anonymous sign-ins" also get aud=authenticated. Not staff.

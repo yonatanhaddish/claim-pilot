@@ -84,6 +84,30 @@ def test_anonymous_sessions_are_forbidden() -> None:
     assert info.value.status_code == 403
 
 
+def test_unreachable_key_server_is_a_503_not_a_bad_token() -> None:
+    def cannot_fetch(_token: str) -> Any:
+        raise jwt.PyJWKClientConnectionError("Name or service not known")
+
+    with pytest.raises(AuthError) as info:
+        TokenVerifier(ISSUER, key_resolver=cannot_fetch).verify(make_token())
+    assert info.value.status_code == 503
+    assert "Invalid token" not in str(info.value)  # it's the server's problem, not the user's
+
+
+def test_settings_ignore_spaces_and_line_breaks_around_values() -> None:
+    # e.g. a value pasted into the Render dashboard with a trailing newline
+    s = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        supabase_url="  https://abc.supabase.co \n",
+        openai_price_input_per_1m=" 0.15 ",  # type: ignore[arg-type]
+        twilio_auth_token=" secret\n",  # type: ignore[arg-type]
+    )
+    assert s.supabase_url == "https://abc.supabase.co"
+    assert s.openai_price_input_per_1m == 0.15
+    assert s.twilio_auth_token is not None
+    assert s.twilio_auth_token.get_secret_value() == "secret"
+
+
 # --- telemetry cost maths (no DB) --------------------------------------------------
 
 

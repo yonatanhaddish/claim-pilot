@@ -10,9 +10,9 @@ from OPENAI_MODEL / OPENAI_EMBEDDING_MODEL / OPENAI_REALTIME_MODEL.
 """
 
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +22,17 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",  # unknown env vars are not an error
     )
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _strip_whitespace(cls, value: Any) -> Any:
+        """Ignore spaces/line breaks around every value.
+
+        Values pasted into a hosting dashboard often carry an invisible trailing
+        space or newline. "https://x.supabase.co " then looks right but can't be
+        resolved, and "10.00 " isn't a number. Stripping here fixes all of them.
+        """
+        return value.strip() if isinstance(value, str) else value
 
     # --- LLM ---
     # "fake" = canned responses, no network, no cost. Default so tests and
