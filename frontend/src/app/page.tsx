@@ -31,7 +31,7 @@ export default function LandingPage() {
           <div>
             <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
               Faster first notice of loss.{" "}
-              <span className="bg-gradient-to-r from-brand-900 to-indigo-900 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-brand-600 to-accent-600 bg-clip-text text-transparent">
                 People still decide.
               </span>
             </h1>
