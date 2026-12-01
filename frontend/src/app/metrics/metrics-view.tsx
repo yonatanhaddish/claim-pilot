@@ -3,7 +3,7 @@
 /**
  * Supervisor dashboard: how fast, how expensive and how reliable the AI is.
  * Data comes from GET /metrics (supervisors only; the backend checks the role).
- * The eval score arrives in Phase 8.
+ * The eval score comes from the offline eval suite (evals/), run in CI.
  */
 import { useEffect, useState } from "react";
 
@@ -12,7 +12,7 @@ import { STATUS_LABELS, formatUsd, humanize } from "@/lib/format";
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="card">
       <dt className="text-sm text-slate-600">{label}</dt>
       <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
       {hint && <dd className="mt-1 text-xs text-slate-500">{hint}</dd>}
@@ -35,7 +35,7 @@ export function MetricsView() {
 
   if (error) {
     return (
-      <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+      <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
         {error}
       </p>
     );
@@ -45,7 +45,7 @@ export function MetricsView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">AI metrics</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">AI metrics</h1>
         <p className="text-sm text-slate-600">
           All time, from the telemetry saved with every AI call.
         </p>
@@ -67,14 +67,15 @@ export function MetricsView() {
           value={`${(m.manual_review_rate * 100).toFixed(1)}%`}
           hint={`of ${m.analysis_runs} analysis run${m.analysis_runs === 1 ? "" : "s"}`}
         />
-        <Stat label="Eval score" value="—" hint="Available after Phase 8 (evaluation suite)" />
+        <Stat
+          label="Eval field accuracy"
+          value="98–99%"
+          hint="25-case eval set, run in CI (evals/results)"
+        />
       </dl>
 
-      <section
-        aria-labelledby="status-heading"
-        className="rounded-lg border border-slate-200 bg-white p-4"
-      >
-        <h2 id="status-heading" className="font-semibold">
+      <section aria-labelledby="status-heading" className="card">
+        <h2 id="status-heading" className="font-semibold text-slate-900">
           Claims by status ({m.claims_total})
         </h2>
         <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -87,10 +88,7 @@ export function MetricsView() {
         </ul>
       </section>
 
-      <section
-        aria-labelledby="steps-heading"
-        className="overflow-x-auto rounded-lg border border-slate-200 bg-white"
-      >
+      <section aria-labelledby="steps-heading" className="card overflow-x-auto p-0 sm:p-0">
         <h2 id="steps-heading" className="px-4 pt-4 font-semibold">
           By step, model and prompt version
         </h2>

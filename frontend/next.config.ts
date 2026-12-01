@@ -2,12 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  // "/" has no page: the claim queue is the home screen. Done here (before
-  // rendering) rather than with redirect() in a page, which Next 16 flags
-  // during prerender validation.
-  async redirects() {
-    return [{ source: "/", destination: "/claims", permanent: false }];
-  },
+  // "/" is the public landing page (src/app/page.tsx); the app lives under /claims.
   partialPrefetching: true,
   turbopack: {
     rules: {

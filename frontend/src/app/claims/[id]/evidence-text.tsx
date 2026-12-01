@@ -35,7 +35,7 @@ export function EvidenceText({
   return (
     <div
       ref={container}
-      className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap rounded-md bg-slate-50 p-4 text-sm leading-7"
+      className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7"
     >
       {segments.map((seg) => {
         if (seg.fields.length === 0) return <span key={seg.start}>{seg.text}</span>;
@@ -49,7 +49,7 @@ export function EvidenceText({
             title={`Evidence for: ${labels}`}
             onClick={() => onSelect(fields[0])}
             className={`cursor-pointer rounded-sm px-0.5 ${
-              active ? "bg-blue-200 ring-2 ring-blue-500" : "bg-yellow-100 hover:bg-yellow-200"
+              active ? "bg-brand-100 ring-2 ring-brand-500" : "bg-yellow-100 hover:bg-yellow-200"
             }`}
           >
             {seg.text}

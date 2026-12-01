@@ -143,6 +143,12 @@
 
 ## Log
 
+### 2026-11-30: UI refresh (user request, between Phase 10 and 11)
+- Brand: cyan-teal (`brand-*` in `globals.css`) on white/slate; approved stays emerald so status colours don't clash. Shared `card`, `btn-primary`, `btn-secondary`, `field` utilities.
+- New public landing page at `/` (the old `/` → `/claims` redirect is gone): hero with an in-house SVG illustration (call → AI draft → adjuster decides), real eval numbers, how it works, guardrails.
+- App shell: sticky top bar on desktop, bottom tab bar on phones; split-screen login; claim queue as a table on desktop and cards on phones, with status tabs; skeleton loading states; ClaimPilot logo + `icon.svg` favicon; viewport theme colour.
+- No API or behaviour changes. Lint, typecheck, 13 unit tests, format check and production build pass.
+
 ### 2026-11-30: Phase 10 complete
 - Done-when met: a call to the Twilio number is answered by the AI (AI + recording disclosure, English/French choice), the caller is verified by a text-message code, the claim is collected with one-answer confirmations and one read-back, a real claim number is given, and the claim appears in the dashboard as Voice, analyzed and linked to the caller's policy (CP-10012).
 - Escalation paths (injury → specialist, emergency/at scene → 911 line, wrong codes → handoff, French) are covered by automated tests; not checked on a live call, by the user's decision.

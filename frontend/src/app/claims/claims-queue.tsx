@@ -4,19 +4,95 @@
  * The claim queue: every claim the user may see (adjusters: their own;
  * supervisors: all), newest first. The status filter lives in the URL
  * (?status=...) so a filtered view can be bookmarked or shared.
+ * Desktop shows a table; phones show one card per claim.
  */
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ActionBadge, StatusBadge } from "@/components/badges";
+import { ChevronRightIcon, DocumentIcon, InboxIcon, PhoneIcon, PlusIcon } from "@/components/icons";
 import { api, type ClaimStatus, type ClaimSummary } from "@/lib/api";
 import { STATUS_LABELS, formatDateTime, humanize } from "@/lib/format";
 
 const STATUSES = Object.keys(STATUS_LABELS) as ClaimStatus[];
 
+function ChannelLabel({ channel }: { channel: string }) {
+  const Icon = channel === "voice" ? PhoneIcon : DocumentIcon;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-slate-600">
+      <Icon className="h-4 w-4 text-slate-400" />
+      {humanize(channel)}
+    </span>
+  );
+}
+
+function Flags({ claim }: { claim: ClaimSummary }) {
+  if (claim.flag_count === 0) return <span className="text-sm text-slate-400">No flags</span>;
+  return (
+    <span
+      className="flex flex-wrap items-center gap-1"
+      title={`${claim.flag_count} open flag${claim.flag_count === 1 ? "" : "s"}`}
+    >
+      {(claim.flag_actions ?? []).map((action) => (
+        <ActionBadge key={action} action={action} />
+      ))}
+      <span className="text-xs text-slate-500">({claim.flag_count})</span>
+    </span>
+  );
+}
+
+function FilterTabs({ status }: { status?: ClaimStatus }) {
+  const tabs: { value?: ClaimStatus; label: string }[] = [
+    { label: "All" },
+    ...STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })),
+  ];
+  return (
+    <nav aria-label="Filter by status" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <ul className="flex w-max gap-2">
+        {tabs.map((tab) => {
+          const active = tab.value === status;
+          return (
+            <li key={tab.label}>
+              <Link
+                href={tab.value ? `/claims?status=${tab.value}` : "/claims"}
+                replace
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                  active
+                    ? "bg-slate-900 text-white"
+                    : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function EmptyState({ status }: { status?: ClaimStatus }) {
+  return (
+    <div className="card flex flex-col items-center py-12 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+        <InboxIcon className="h-6 w-6" />
+      </span>
+      <p className="mt-3 font-semibold text-slate-900">
+        No claims{status ? ` with status “${STATUS_LABELS[status]}”` : " yet"}
+      </p>
+      <p className="mt-1 text-sm text-slate-500">New phone and written claims appear here.</p>
+      <Link href="/claims/new" className="btn-primary mt-5">
+        <PlusIcon className="h-4 w-4" />
+        New claim
+      </Link>
+    </div>
+  );
+}
+
 export function ClaimsQueue() {
-  const router = useRouter();
   const param = useSearchParams().get("status");
   const status = STATUSES.includes(param as ClaimStatus) ? (param as ClaimStatus) : undefined;
   const [claims, setClaims] = useState<ClaimSummary[] | null>(null);
@@ -37,119 +113,133 @@ export function ClaimsQueue() {
     };
   }, [status]);
 
-  function onFilter(value: string) {
-    router.replace(value ? `/claims?status=${value}` : "/claims");
-  }
-
   return (
-    <section aria-labelledby="queue-heading">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section aria-labelledby="queue-heading" className="space-y-5">
+      <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 id="queue-heading" className="text-xl font-semibold">
+          <h1 id="queue-heading" className="text-2xl font-bold tracking-tight text-slate-900">
             Claim queue
           </h1>
-          <p className="text-sm text-slate-600">AI drafts waiting for a human decision.</p>
+          <p className="mt-1 text-sm text-slate-600">AI drafts waiting for a human decision.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <label htmlFor="status-filter" className="text-sm font-medium">
-            Status
-          </label>
-          <select
-            id="status-filter"
-            value={status ?? ""}
-            onChange={(e) => onFilter(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
-          >
-            <option value="">All</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-          <Link
-            href="/claims/new"
-            className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800"
-          >
-            New claim
-          </Link>
-        </div>
+        {claims && (
+          <span className="rounded-full bg-white px-3 py-1 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
+            {claims.length} claim{claims.length === 1 ? "" : "s"}
+          </span>
+        )}
       </div>
 
+      <FilterTabs status={status} />
+
       {error && (
-        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
-            <tr>
-              <th scope="col" className="px-4 py-2.5">
-                Claim #
-              </th>
-              <th scope="col" className="px-4 py-2.5">
-                Channel
-              </th>
-              <th scope="col" className="px-4 py-2.5">
-                Status
-              </th>
-              <th scope="col" className="px-4 py-2.5">
-                Flags
-              </th>
-              <th scope="col" className="px-4 py-2.5">
-                Created
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {claims === null && !error && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-slate-500">
-                  Loading claims…
-                </td>
-              </tr>
-            )}
-            {claims?.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-slate-500">
-                  No claims{status ? ` with status "${STATUS_LABELS[status]}"` : ""}.
-                </td>
-              </tr>
-            )}
-            {claims?.map((c) => (
-              <tr key={c.id} className="hover:bg-slate-50">
-                <td className="px-4 py-2.5 font-medium">
-                  <Link href={`/claims/${c.id}`} className="text-blue-700 hover:underline">
-                    {c.claim_number}
-                  </Link>
-                </td>
-                <td className="px-4 py-2.5">{humanize(c.channel)}</td>
-                <td className="px-4 py-2.5">
-                  <StatusBadge status={c.status} />
-                </td>
-                <td className="px-4 py-2.5">
-                  {c.flag_count > 0 ? (
-                    <span
-                      className="flex flex-wrap items-center gap-1"
-                      title={`${c.flag_count} open flag${c.flag_count === 1 ? "" : "s"}`}
-                    >
-                      {(c.flag_actions ?? []).map((action) => (
-                        <ActionBadge key={action} action={action} />
-                      ))}
-                      <span className="text-xs text-slate-500">({c.flag_count})</span>
-                    </span>
-                  ) : (
-                    <span className="text-slate-400">None</span>
-                  )}
-                </td>
-                <td className="px-4 py-2.5 text-slate-600">{formatDateTime(c.created_at)}</td>
-              </tr>
+      {claims === null && !error && (
+        <div className="space-y-3" aria-busy="true">
+          <p className="sr-only">Loading claims…</p>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="card h-16 animate-pulse bg-slate-100/60" />
+          ))}
+        </div>
+      )}
+
+      {claims?.length === 0 && <EmptyState status={status} />}
+
+      {claims && claims.length > 0 && (
+        <>
+          {/* phones: one card per claim */}
+          <ul className="space-y-3 md:hidden">
+            {claims.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/claims/${c.id}`}
+                  className="card flex items-center gap-3 transition-shadow hover:shadow-md"
+                >
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900">{c.claim_number}</span>
+                      <StatusBadge status={c.status} />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <ChannelLabel channel={c.channel} />
+                      <span className="text-slate-500">{formatDateTime(c.created_at)}</span>
+                    </div>
+                    {c.flag_count > 0 && <Flags claim={c} />}
+                  </div>
+                  <ChevronRightIcon className="h-5 w-5 shrink-0 text-slate-300" />
+                </Link>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+
+          {/* desktop: table */}
+          <div className="card hidden overflow-hidden p-0 sm:p-0 md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <tr>
+                  <th scope="col" className="px-5 py-3">
+                    Claim
+                  </th>
+                  <th scope="col" className="px-5 py-3">
+                    Channel
+                  </th>
+                  <th scope="col" className="px-5 py-3">
+                    Status
+                  </th>
+                  <th scope="col" className="px-5 py-3">
+                    Flags
+                  </th>
+                  <th scope="col" className="px-5 py-3">
+                    Created
+                  </th>
+                  <th scope="col" className="px-5 py-3">
+                    <span className="sr-only">Open</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {claims.map((c) => (
+                  <tr key={c.id} className="group transition-colors hover:bg-brand-50/40">
+                    <td className="px-5 py-3.5 font-semibold">
+                      <Link
+                        href={`/claims/${c.id}`}
+                        className="text-slate-900 group-hover:text-brand-700"
+                      >
+                        {c.claim_number}
+                      </Link>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <ChannelLabel channel={c.channel} />
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <StatusBadge status={c.status} />
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <Flags claim={c} />
+                    </td>
+                    <td className="px-5 py-3.5 text-slate-500">{formatDateTime(c.created_at)}</td>
+                    <td className="px-5 py-3.5 text-right">
+                      {/* same target as the claim number: hidden from keyboard/screen readers */}
+                      <Link
+                        href={`/claims/${c.id}`}
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 opacity-70 group-hover:opacity-100"
+                      >
+                        Review
+                        <ChevronRightIcon className="h-4 w-4" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </section>
   );
 }

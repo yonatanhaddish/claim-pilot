@@ -25,7 +25,7 @@ import {
   type VehicleForm,
 } from "@/lib/format";
 
-const input = "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm";
+const input = "field";
 
 function FieldInput({
   name,
@@ -153,20 +153,13 @@ export function FieldsPanel({
   }
 
   return (
-    <section
-      aria-labelledby="fields-heading"
-      className="rounded-lg border border-slate-200 bg-white p-4"
-    >
+    <section aria-labelledby="fields-heading" className="card">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="fields-heading" className="font-semibold">
+        <h2 id="fields-heading" className="font-semibold text-slate-900">
           Extracted fields
         </h2>
         {canEdit && !editing && (
-          <button
-            type="button"
-            onClick={startEditing}
-            className="rounded-md border border-slate-300 px-3 py-1 text-sm font-medium hover:bg-slate-50"
-          >
+          <button type="button" onClick={startEditing} className="btn-secondary px-3 py-1.5">
             Correct fields
           </button>
         )}
@@ -210,23 +203,19 @@ export function FieldsPanel({
             />
           </div>
           {error && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
               {error}
             </p>
           )}
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-            >
+            <button type="submit" disabled={busy} className="btn-primary">
               {busy ? "Saving…" : "Save corrections"}
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => setEditing(false)}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+              className="btn-secondary"
             >
               Cancel
             </button>
@@ -244,8 +233,8 @@ export function FieldsPanel({
               <div
                 key={name}
                 id={`field-${name}`}
-                className={`grid grid-cols-[9rem_1fr] gap-x-3 gap-y-1 py-2 ${
-                  active ? "-mx-2 rounded-md bg-blue-50 px-2" : ""
+                className={`grid gap-x-3 gap-y-0.5 py-2.5 sm:grid-cols-[9rem_1fr] ${
+                  active ? "-mx-2 rounded-xl bg-brand-50 px-2" : ""
                 }`}
               >
                 <dt className="text-sm text-slate-600">{FIELD_LABELS[name]}</dt>
@@ -270,7 +259,7 @@ export function FieldsPanel({
                         type="button"
                         onClick={() => onSelect(name)}
                         aria-pressed={active}
-                        className="mt-0.5 text-left text-xs text-blue-700 hover:underline"
+                        className="mt-0.5 text-left text-xs text-brand-700 hover:underline"
                       >
                         Evidence: “{f?.evidence}”
                       </button>
@@ -287,7 +276,7 @@ export function FieldsPanel({
       )}
 
       {fields && fields.missing_information.length > 0 && !editing && (
-        <div className="mt-3 rounded-md bg-slate-50 p-3">
+        <div className="mt-3 rounded-xl bg-slate-50 p-3">
           <h3 className="text-xs font-semibold uppercase text-slate-600">Missing information</h3>
           <ul className="mt-1 list-disc pl-5 text-sm">
             {fields.missing_information.map((m) => (

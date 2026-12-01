@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useMe } from "@/components/auth-provider";
 import { StatusBadge } from "@/components/badges";
+import { AlertIcon, ArrowLeftIcon } from "@/components/icons";
 import { api, type ClaimDetail, type ClaimExtraction, type FieldName } from "@/lib/api";
 import { findQuote, type Span } from "@/lib/evidence";
 import { ADJUSTER_EVIDENCE, FIELD_ORDER, formatDateTime, formatUsd } from "@/lib/format";
@@ -68,16 +69,27 @@ export function ClaimReview() {
   if (error && !claim) {
     return (
       <div className="space-y-3">
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
-        <Link href="/claims" className="text-sm text-blue-700 hover:underline">
+        <Link href="/claims" className="text-sm font-medium text-brand-700 hover:underline">
           ← Back to the queue
         </Link>
       </div>
     );
   }
-  if (!claim) return <p className="text-sm text-slate-500">Loading claim…</p>;
+  if (!claim) {
+    return (
+      <div className="space-y-4" aria-busy="true">
+        <p className="sr-only">Loading claim…</p>
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-slate-200/70" />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="card h-80 animate-pulse bg-slate-100/60" />
+          <div className="card h-80 animate-pulse bg-slate-100/60" />
+        </div>
+      </div>
+    );
+  }
 
   const reviewable = ["analyzed", "needs_manual_review", "in_review"].includes(claim.status);
 
@@ -106,22 +118,32 @@ export function ClaimReview() {
   const t = claim.telemetry;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/claims" className="text-sm text-blue-700 hover:underline">
-          ← Queue
-        </Link>
-        <h1 className="text-xl font-semibold">{claim.claim_number}</h1>
-        <StatusBadge status={claim.status} />
-        <span className="text-sm text-slate-500">
-          {claim.channel} · created {formatDateTime(claim.created_at)}
-        </span>
+    <div className="space-y-4 sm:space-y-5">
+      <Link
+        href="/claims"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"
+      >
+        <ArrowLeftIcon className="h-4 w-4" />
+        Claim queue
+      </Link>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              {claim.claim_number}
+            </h1>
+            <StatusBadge status={claim.status} />
+          </div>
+          <p className="mt-1 text-sm text-slate-500 capitalize">
+            {claim.channel} · created {formatDateTime(claim.created_at)}
+          </p>
+        </div>
         {claim.status !== "approved" && (
           <button
             type="button"
             onClick={analyze}
             disabled={analyzing}
-            className="ml-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-60"
+            className="btn-secondary self-start sm:self-auto"
           >
             {analyzing
               ? "Analyzing… (10-20 s)"
@@ -134,39 +156,39 @@ export function ClaimReview() {
 
       <div
         role="note"
-        className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-950"
+        className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950"
       >
-        AI-generated draft. Human decision required.
-        <span className="font-normal">
-          {" "}
-          The AI extracts facts and points to policy wording. It never approves claims, decides
-          coverage or calculates payouts.
-        </span>
+        <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+        <p>
+          AI-generated draft. Human decision required.
+          <span className="font-normal">
+            {" "}
+            The AI extracts facts and points to policy wording. It never approves claims, decides
+            coverage or calculates payouts.
+          </span>
+        </p>
       </div>
 
       {claim.status_reason && (
         <p
           role="alert"
-          className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-300"
+          className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-300"
         >
-          <span className="font-semibold">Needs manual review: </span>
+          <span className="font-semibold text-slate-900">Needs manual review: </span>
           {claim.status_reason}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4">
-          <section
-            aria-labelledby="text-heading"
-            className="rounded-lg border border-slate-200 bg-white p-4"
-          >
+          <section aria-labelledby="text-heading" className="card">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="text-heading" className="font-semibold">
+              <h2 id="text-heading" className="font-semibold text-slate-900">
                 {showMasked ? "What the AI saw (personal details masked)" : "Original claim text"}
               </h2>
               {claim.masked_text && (
@@ -174,7 +196,7 @@ export function ClaimReview() {
                   type="button"
                   onClick={() => setShowMasked((v) => !v)}
                   aria-pressed={showMasked}
-                  className="text-sm text-blue-700 hover:underline"
+                  className="text-sm text-brand-700 hover:underline"
                 >
                   {showMasked ? "Show original" : "Show masked version"}
                 </button>
@@ -186,7 +208,7 @@ export function ClaimReview() {
                 : "Highlighted text is the evidence for an extracted field. Click it to see which one."}
             </p>
             {showMasked ? (
-              <div className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap rounded-md bg-slate-50 p-4 font-mono text-sm leading-7">
+              <div className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 font-mono text-sm leading-7">
                 {claim.masked_text}
               </div>
             ) : (

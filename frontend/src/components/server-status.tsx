@@ -44,7 +44,7 @@ export function ServerStatus() {
 
   if (state === "slow") {
     return (
-      <p role="status" className="mt-4 rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-900">
+      <p role="status" className="mt-4 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">
         Waking up the demo server (free hosting sleeps when idle). This can take up to a minute. You
         can sign in meanwhile.
       </p>
@@ -52,7 +52,7 @@ export function ServerStatus() {
   }
   if (state === "down") {
     return (
-      <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+      <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
         The API isn&apos;t answering. Check that the backend is running.
       </p>
     );

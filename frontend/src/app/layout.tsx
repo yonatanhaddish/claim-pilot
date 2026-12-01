@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { AuthProvider } from "@/components/auth-provider";
@@ -18,6 +18,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "ClaimPilot AI",
   description: "Human-in-the-loop auto claims assistant. The AI drafts; a human decides.",
+  applicationName: "ClaimPilot AI",
+};
+
+// Phone browsers tint their toolbar with this; content scales on narrow screens.
+export const viewport: Viewport = {
+  themeColor: "#0e7490",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

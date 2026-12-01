@@ -10,14 +10,14 @@ import { ActionBadge } from "@/components/badges";
 import type { AuditEvent, ClaimDetail, FieldName, Me } from "@/lib/api";
 import { FIELD_LABELS, flagLabel, formatDateTime, formatValue, humanize } from "@/lib/format";
 
-const card = "rounded-lg border border-slate-200 bg-white p-4";
+const card = "card";
 
 /** Deterministic rule results (computed in code, not by the AI). */
 export function FlagsPanel({ claim }: { claim: ClaimDetail }) {
   const passed = claim.rule_results.filter((r) => r.outcome !== "flag");
   return (
     <section aria-labelledby="flags-heading" className={card}>
-      <h2 id="flags-heading" className="font-semibold">
+      <h2 id="flags-heading" className="font-semibold text-slate-900">
         Rule checks
       </h2>
       <p className="text-xs text-slate-500">Fixed business rules, run in code. Not AI.</p>
@@ -62,7 +62,7 @@ export function FindingsPanel({ claim }: { claim: ClaimDetail }) {
   const findings = claim.policy_findings;
   return (
     <section aria-labelledby="findings-heading" className={card}>
-      <h2 id="findings-heading" className="font-semibold">
+      <h2 id="findings-heading" className="font-semibold text-slate-900">
         Relevant policy wording
       </h2>
       <p className="text-xs text-slate-500">
@@ -70,7 +70,7 @@ export function FindingsPanel({ claim }: { claim: ClaimDetail }) {
         decide.
       </p>
       {claim.policy_status && POLICY_STATUS[claim.policy_status] && (
-        <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
           {POLICY_STATUS[claim.policy_status]}
         </p>
       )}
@@ -82,7 +82,7 @@ export function FindingsPanel({ claim }: { claim: ClaimDetail }) {
           <li key={f.citation} id={`finding-${f.citation.replace(/\W+/g, "-")}`}>
             <details className="group rounded-md border border-slate-200">
               <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-sm">
-                <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-blue-800">
+                <span className="rounded bg-brand-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-800">
                   {f.citation}
                 </span>
                 <span className="font-medium">{f.section_title}</span>
@@ -91,7 +91,7 @@ export function FindingsPanel({ claim }: { claim: ClaimDetail }) {
                 </span>
               </summary>
               <div className="space-y-2 border-t border-slate-100 px-3 py-2 text-sm">
-                <blockquote className="border-l-4 border-blue-200 pl-3 italic text-slate-700">
+                <blockquote className="border-l-4 border-brand-200 pl-3 italic text-slate-700">
                   “{f.quote}”
                 </blockquote>
                 <p>
@@ -115,7 +115,7 @@ export function InsuredPolicyPanel({ claim }: { claim: ClaimDetail }) {
   const p = claim.insured_policy;
   return (
     <section aria-labelledby="policy-heading" className={card}>
-      <h2 id="policy-heading" className="font-semibold">
+      <h2 id="policy-heading" className="font-semibold text-slate-900">
         Insured policy
       </h2>
       {p ? (
@@ -168,7 +168,7 @@ export function ApprovePanel({
   if (claim.status === "new") {
     return (
       <section className={card}>
-        <h2 className="font-semibold">Decision</h2>
+        <h2 className="font-semibold text-slate-900">Decision</h2>
         <p className="text-sm text-slate-600">Run the analysis before reviewing this claim.</p>
       </section>
     );
@@ -193,14 +193,14 @@ export function ApprovePanel({
 
   return (
     <section aria-labelledby="decision-heading" className={card}>
-      <h2 id="decision-heading" className="font-semibold">
+      <h2 id="decision-heading" className="font-semibold text-slate-900">
         Decision
       </h2>
       <p className="text-sm text-slate-600">
         Approving records that you checked this draft. It does not decide coverage or a payment.
       </p>
       {needsSupervisor ? (
-        <p className="mt-2 rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-900">
+        <p className="mt-2 rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-900">
           This claim is flagged for senior review. A supervisor must approve it.
         </p>
       ) : (
@@ -216,7 +216,7 @@ export function ApprovePanel({
               required={needsNote}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+              className="field"
             />
           </div>
           <label className="flex items-start gap-2 text-sm">
@@ -229,14 +229,14 @@ export function ApprovePanel({
             I checked the extracted fields against the original text and reviewed the flags.
           </label>
           {error && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
               {error}
             </p>
           )}
           <button
             type="submit"
             disabled={!confirmed || busy || (needsNote && !note.trim())}
-            className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            className="btn bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
           >
             {busy ? "Approving…" : "Approve draft"}
           </button>
@@ -296,7 +296,7 @@ function eventSummary(event: AuditEvent): string[] {
 export function AuditTimeline({ events, me }: { events: AuditEvent[]; me: Me }) {
   return (
     <section aria-labelledby="history-heading" className={card}>
-      <h2 id="history-heading" className="font-semibold">
+      <h2 id="history-heading" className="font-semibold text-slate-900">
         History
       </h2>
       <p className="text-xs text-slate-500">
