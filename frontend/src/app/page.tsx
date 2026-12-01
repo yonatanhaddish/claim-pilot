@@ -26,8 +26,14 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main className="relative z-10 flex flex-1 items-center">
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:py-16 [@media(max-height:640px)]:lg:py-4">
+      {/*
+        Fits one screen, no scrolling:
+          phones/tablets  text on top; the image fills exactly the space left below it
+          desktop         two columns; on short screens (e.g. 1280x560) the image is
+                          capped to the height left under the navbar
+      */}
+      <main className="relative z-10 flex flex-1 flex-col lg:flex-row lg:items-center">
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 lg:grid lg:flex-none lg:grid-cols-2 lg:items-center lg:gap-12 lg:py-16 [@media(max-height:640px)]:lg:py-4">
           <div>
             <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
               Faster first notice of loss.{" "}
@@ -35,23 +41,25 @@ export default function LandingPage() {
                 People still decide.
               </span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-8 text-slate-800">
+            <p className="mt-4 max-w-xl text-lg leading-8 text-slate-800 sm:mt-5">
               ClaimPilot answers the claims line, verifies the caller and drafts each claim with
               evidence-linked facts, rule checks and cited policy wording, so adjusters review
               instead of retyping.
             </p>
-            <div className="mt-8">
+            <div className="mt-6 sm:mt-8">
               <LandingCta />
             </div>
-            <p className="mt-6 text-sm text-slate-700">
+            <p className="mt-4 text-sm text-slate-700 sm:mt-6">
               Portfolio demo · synthetic data only · not a real insurer
             </p>
           </div>
-          {/* short, wide screens (e.g. 1280x560): as big as fits without scrolling */}
-          <HeroImage
-            priority
-            className="mx-auto w-full max-w-xl shadow-black/25 [@media(max-height:640px)]:lg:max-h-[calc(100dvh-7rem)] [@media(max-height:640px)]:lg:w-auto"
-          />
+          {/* phones/tablets: a box that takes the remaining height; the image fits inside it */}
+          <div className="relative min-h-40 flex-1 lg:min-h-0 lg:flex-none">
+            <HeroImage
+              priority
+              className="absolute inset-0 m-auto h-auto max-h-full w-auto max-w-full shadow-black/25 lg:static lg:mx-auto lg:max-h-none lg:w-full lg:max-w-xl [@media(max-height:640px)]:lg:max-h-[calc(100dvh-7rem)] [@media(max-height:640px)]:lg:w-auto"
+            />
+          </div>
         </div>
       </main>
     </div>
