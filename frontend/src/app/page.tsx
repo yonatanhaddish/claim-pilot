@@ -29,20 +29,20 @@ export default function LandingPage() {
       {/*
         Fits one screen, no scrolling:
           phones          text on top (left-aligned), full-width image below
-          tablets         same, centred, with a larger headline (iPad portrait)
+          tablets         same, left-aligned, with a larger headline (iPad portrait)
           desk            wide + landscape: two columns, image in the wider one, as big as
                           the screen height allows (e.g. 1280x560 still fits)
       */}
       <main className="relative z-10 flex flex-1 flex-col desk:flex-row desk:items-center">
         <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 md:gap-10 md:py-10 desk:grid desk:flex-none desk:grid-cols-[1fr_1.2fr] desk:items-center desk:gap-12 desk:py-8 [@media(max-height:640px)]:desk:py-4">
-          <div className="md:text-center desk:text-left">
+          <div>
             <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl md:text-6xl md:leading-[1.08] desk:text-[3.4rem]">
               Faster first notice of loss.{" "}
               <span className="bg-gradient-to-r from-brand-600 to-accent-600 bg-clip-text text-transparent md:block desk:inline">
                 People still decide.
               </span>
             </h1>
-            <p className="mt-4 max-w-xl text-lg leading-8 text-slate-800 sm:mt-5 md:mx-auto md:mt-6 md:max-w-2xl md:text-xl md:leading-9 desk:mx-0 desk:mt-5 desk:max-w-xl desk:text-lg desk:leading-8">
+            <p className="mt-4 max-w-xl text-lg leading-8 text-slate-800 sm:mt-5 md:mt-6 md:max-w-2xl md:text-xl md:leading-9 desk:mt-5 desk:max-w-xl desk:text-lg desk:leading-8">
               ClaimPilot answers the claims line, verifies the caller and drafts each claim with
               evidence-linked facts, rule checks and cited policy wording, so adjusters review
               instead of retyping.
@@ -57,15 +57,15 @@ export default function LandingPage() {
           {/*
             The image is as large as its space allows:
               phones          full width, always (short phones scroll a little)
-              tablets         the box takes the height left under the text; the image fills it
-                              and scales to fit (object-contain), shadow follows the picture
+              tablets         the box takes the height left under the text; the image fills it,
+                              scales to fit and lines up with the text's left edge
               desk            a square of min(column width, screen height minus navbar),
                               using container units → never scrolls
           */}
           <div className="md:relative md:min-h-40 md:flex-1 desk:min-h-0 desk:flex-none desk:[container-type:inline-size]">
             <HeroImage
               priority
-              className="h-auto w-full drop-shadow-[0_18px_24px_rgb(0_0_0/0.22)] md:absolute md:inset-0 md:h-full md:object-contain desk:static desk:mx-auto desk:size-[min(100cqw,calc(100dvh-9rem))]"
+              className="h-auto w-full drop-shadow-[0_18px_24px_rgb(0_0_0/0.22)] md:absolute md:inset-0 md:h-full md:object-contain md:object-left desk:static desk:mx-auto desk:size-[min(100cqw,calc(100dvh-9rem))]"
             />
           </div>
         </div>
