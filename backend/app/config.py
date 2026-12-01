@@ -32,7 +32,11 @@ class Settings(BaseSettings):
         space or newline. "https://x.supabase.co " then looks right but can't be
         resolved, and "10.00 " isn't a number. Stripping here fixes all of them.
         """
-        return value.strip() if isinstance(value, str) else value
+        if not isinstance(value, str):
+            return value
+        # str.strip() misses zero-width characters (U+200B-U+200D, U+FEFF) that
+        # sneak in when copying from a web page; remove those too.
+        return value.strip().strip("\u200b\u200c\u200d\ufeff").strip()
 
     # --- LLM ---
     # "fake" = canned responses, no network, no cost. Default so tests and

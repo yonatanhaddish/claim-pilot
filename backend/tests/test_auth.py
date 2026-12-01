@@ -106,6 +106,9 @@ def test_settings_ignore_spaces_and_line_breaks_around_values() -> None:
     assert s.openai_price_input_per_1m == 0.15
     assert s.twilio_auth_token is not None
     assert s.twilio_auth_token.get_secret_value() == "secret"
+    # zero-width characters copied from a web page are removed too
+    pasted = Settings(_env_file=None, supabase_url="​https://abc.supabase.co﻿")  # type: ignore[call-arg]
+    assert pasted.supabase_url == "https://abc.supabase.co"
 
 
 # --- telemetry cost maths (no DB) --------------------------------------------------

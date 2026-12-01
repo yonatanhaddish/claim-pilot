@@ -95,11 +95,19 @@ def jwks_verifier(supabase_url: str) -> TokenVerifier:
     base = supabase_url.rstrip("/")
     # lifespan=600 s: matches Supabase's own 10-minute caching guidance. PyJWKClient
     # re-fetches the key set when it sees a key id it doesn't know (key rotation).
-    client = jwt.PyJWKClient(f"{base}/auth/v1/.well-known/jwks.json", lifespan=600, timeout=10)
-    return TokenVerifier(
-        issuer=f"{base}/auth/v1",
-        key_resolver=lambda token: client.get_signing_key_from_jwt(token).key,
-    )
+    jwks_url = f"{base}/auth/v1/.well-known/jwks.json"
+    client = jwt.PyJWKClient(jwks_url, lifespan=600, timeout=10)
+
+    def resolve(token: str) -> Any:
+        try:
+            return client.get_signing_key_from_jwt(token).key
+        except jwt.PyJWKClientConnectionError:
+            # The project URL is public (the website uses it too). repr() shows hidden
+            # characters (e.g. '​', a zero-width space) that a dashboard won't.
+            logger.error("Signing keys URL that failed: %r", jwks_url)
+            raise
+
+    return TokenVerifier(issuer=f"{base}/auth/v1", key_resolver=resolve)
 
 
 def build_verifier(settings: Settings) -> TokenVerifier | None:
