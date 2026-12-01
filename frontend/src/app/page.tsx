@@ -29,37 +29,23 @@ export default function LandingPage() {
       <main className="relative z-10 flex flex-1 items-center">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:py-16">
           <div>
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-800 sm:text-5xl lg:text-[3.6rem] lg:leading-[1.05]">
-              Faster first notice of loss.
-              <span className="mt-1 block bg-gradient-to-r from-brand-600 via-sky-600 to-indigo-600 bg-clip-text pb-1 text-transparent">
+            <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
+              Faster first notice of loss.{" "}
+              <span className="bg-gradient-to-r from-brand-900 to-indigo-900 bg-clip-text text-transparent">
                 People still decide.
               </span>
             </h1>
-            <span
-              aria-hidden="true"
-              className="mt-6 block h-1.5 w-20 rounded-full bg-gradient-to-r from-brand-500 to-indigo-500"
-            />
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">
-              ClaimPilot answers the claims line, verifies the caller and drafts each claim with{" "}
-              <span className="font-semibold text-brand-800">evidence-linked facts</span>,{" "}
-              <span className="font-semibold text-brand-800">rule checks</span> and{" "}
-              <span className="font-semibold text-brand-800">cited policy wording</span>, so
-              adjusters review instead of retyping.
+            <p className="mt-5 max-w-xl text-lg leading-8 text-slate-800">
+              ClaimPilot answers the claims line, verifies the caller and drafts each claim with
+              evidence-linked facts, rule checks and cited policy wording, so adjusters review
+              instead of retyping.
             </p>
-            <div className="mt-9">
+            <div className="mt-8">
               <LandingCta />
             </div>
-            <ul className="mt-8 flex flex-wrap gap-2 text-xs font-medium text-slate-600">
-              {["Portfolio demo", "Synthetic data only", "Not a real insurer"].map((item) => (
-                <li
-                  key={item}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/70 px-3 py-1.5 shadow-sm"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-brand-500 to-indigo-500" />
-                  {item}
-                </li>
-              ))}
-            </ul>
+            <p className="mt-6 text-sm text-slate-700">
+              Portfolio demo · synthetic data only · not a real insurer
+            </p>
           </div>
           <HeroImage priority className="mx-auto w-full max-w-xl shadow-black/25" />
         </div>
