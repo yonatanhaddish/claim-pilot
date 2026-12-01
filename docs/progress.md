@@ -3,10 +3,10 @@
 > **AI assistants: read this first.** Update it at the end of every phase (see `docs/workflow.md`).
 
 ## Current state
-- **Current phase:** Phase 10, in progress: code, tests and docs done; needs a Twilio number + Render env vars (docs/voice.md), then a live test call
-- **Next up:** live test call (claim number given; 'I'm hurt' escalates), then Phase 11, documentation + demo
-- **Blockers / needs user action:** Twilio account + number with its webhook pointed at /voice/incoming, and the voice env vars on Render (docs/voice.md). Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
-- **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner. Latest by Phase 11.
+- **Current phase:** Phase 10 done (2026-11-30). Phone line live on a Twilio trial number
+- **Next up:** Phase 11, documentation + demo (README, ADRs, demo video script; optional for a public demo: caller-ID code delivery for synthetic policies, a daily call cap, Twilio upgrade + always-on Render)
+- **Blockers / needs user action:** none. Twilio is a trial: only the user's verified phone can call, and codes go to `VOICE_DEMO_PHONE`. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
+- **Deferred (user asked to do later):** turn the decisions logged below into ADRs in `docs/adr/`: regex PII masking, rules in code not LLM, backend bypasses RLS so roles are enforced in the API, separate Supabase test project instead of Docker, custom migration runner, the audit-log reset exception, the voice PII exception, identity by text-message code. Latest by Phase 11.
 
 ## Phase tracker
 | # | Phase | Status |
@@ -20,7 +20,7 @@
 | 7 | Frontend (Next.js) | done |
 | 8 | Evaluation + CI quality gate | done |
 | 9 | Deployment | done |
-| 10 | Voice intake (AI phone agent) | in progress |
+| 10 | Voice intake (AI phone agent) | done |
 | 11 | Documentation + demo | not started |
 
 ## Phase 1 checklist
@@ -138,10 +138,16 @@
 - [x] Fixes from that call: "today" resolved in UTC (2026-12-01 for a 9:18 p.m. Toronto call) → claims are dated by their creation time in `APP_TIMEZONE` (default America/Toronto), so re-running later doesn't shift it either; semantic VAD (low eagerness); prompt v4 (one question per turn, confirm only the last answer, one read-back, vehicle confirmed yes/no from the policy); transcript ordered by `conversation.item.added`; cost priced per token kind + transcription minutes (the call showed $0.89 when everything was priced as audio)
 - [x] Live call 2026-11-30 after the fixes (CP-10012, 3 min 54 s, $0.094): caller told the story uninterrupted, one-answer confirmations, one read-back, vehicle confirmed yes/no from the policy, transcript in speaking order, date of loss 2026-11-30. CP-10011 re-analyzed → 2026-11-30
 - [x] 911 only for danger right now (user decision 2026-11-30): new code reason `emergency` (bleeding, unconscious, can't breathe, trapped, fire, "need an ambulance"; EN/FR, negation-aware) and `at_scene` get the 911 line; a plain `injury` goes to a specialist with no 911 (people call 911 before their insurer). Prompt v5. Tests: 276 unit pass
-- [ ] Live call: "I'm hurt" hands off without 911; 3 wrong codes hand off; French call
-- [ ] Commit
+- [x] "I'm hurt" handoff without 911, 3 wrong codes → handoff, French call: covered by automated tests (escalation, call logic, EN/FR DB transcripts); the user accepted Phase 10 without these three live calls (2026-11-30)
+- [x] Commit
 
 ## Log
+
+### 2026-11-30: Phase 10 complete
+- Done-when met: a call to the Twilio number is answered by the AI (AI + recording disclosure, English/French choice), the caller is verified by a text-message code, the claim is collected with one-answer confirmations and one read-back, a real claim number is given, and the claim appears in the dashboard as Voice, analyzed and linked to the caller's policy (CP-10012).
+- Escalation paths (injury → specialist, emergency/at scene → 911 line, wrong codes → handoff, French) are covered by automated tests; not checked on a live call, by the user's decision.
+- Cost: about $0.09 per 4-minute call (OpenAI realtime mini, priced per token kind) + Twilio minutes + $0.05 per successful code.
+- For a public demo (Phase 11 options): Twilio upgrade, always-on Render (Starter) or a pinger, codes for synthetic policies sent to the calling number, a daily call cap.
 
 ### 2026-11-29: Phase 10 live setup
 - **403 on the webhook (Twilio error 11200, "application error"):** first `PUBLIC_BASE_URL` was missing the final "m" (`.co`), then `TWILIO_AUTH_TOKEN` held the Account SID (`AC...`) instead of the Auth Token. Both are fixed on Render. To make this quick to find next time, a rejected webhook now logs the cause (`Rejected /voice/incoming: ...`).
