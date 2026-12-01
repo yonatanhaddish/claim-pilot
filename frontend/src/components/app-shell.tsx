@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation";
 
 import { RequireAuth, useAuth, useMe } from "./auth-provider";
 import { ChartIcon, InboxIcon, LogoutIcon, PlusIcon } from "./icons";
-import { Logo, LogoMark } from "./logo";
+import { Logo } from "./logo";
 
 type NavItem = { href: string; label: string; icon: typeof InboxIcon };
 
@@ -44,8 +44,7 @@ function TopBar() {
     <header className="sticky top-0 z-30 border-b border-white/70 bg-white/60 shadow-[0_4px_30px_-12px_rgb(14_116_144/0.15)] backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:h-16 sm:px-6">
         <Link href="/claims" aria-label="ClaimPilot AI, claim queue" className="shrink-0">
-          <Logo className="hidden sm:inline-flex" />
-          <LogoMark className="h-8 w-8 sm:hidden" />
+          <Logo />
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
