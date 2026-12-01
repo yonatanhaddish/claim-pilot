@@ -47,7 +47,11 @@ export default function LandingPage() {
               Portfolio demo · synthetic data only · not a real insurer
             </p>
           </div>
-          <HeroImage priority className="mx-auto w-full max-w-xl shadow-black/25" />
+          {/* a bit smaller on short, wide screens (e.g. 1280x560) */}
+          <HeroImage
+            priority
+            className="mx-auto w-full max-w-xl shadow-black/25 [@media(max-height:640px)]:lg:max-w-[30rem]"
+          />
         </div>
       </main>
     </div>
