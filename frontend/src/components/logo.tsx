@@ -27,12 +27,22 @@ export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
   );
 }
 
-export function Logo({ className = "" }: { className?: string }) {
+/** `tone="light"` is for dark backgrounds (the landing page). */
+export function Logo({
+  className = "",
+  tone = "dark",
+}: {
+  className?: string;
+  tone?: "dark" | "light";
+}) {
+  const light = tone === "light";
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoMark />
-      <span className="text-base font-semibold tracking-tight text-slate-900">
-        ClaimPilot <span className="text-brand-700">AI</span>
+      <span
+        className={`text-base font-semibold tracking-tight ${light ? "text-white" : "text-slate-900"}`}
+      >
+        ClaimPilot <span className={light ? "text-brand-300" : "text-brand-700"}>AI</span>
       </span>
     </span>
   );

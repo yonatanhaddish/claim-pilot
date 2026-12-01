@@ -20,7 +20,7 @@ export function HeroImage({
       height={877}
       priority={priority}
       sizes="(min-width: 1024px) 36rem, 90vw"
-      className={`rounded-3xl shadow-xl shadow-brand-900/10 ${className}`}
+      className={`rounded-3xl shadow-xl ${className}`}
     />
   );
 }
