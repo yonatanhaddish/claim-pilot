@@ -30,6 +30,9 @@ class FakeTools:
     async def check_code(self, phone: str, code: str) -> bool:
         return phone == "+14165550193" and code == GOOD_CODE
 
+    async def policy_vehicle(self, insured_policy_id: object) -> str | None:
+        return "2019 Honda Civic" if insured_policy_id == POLICY_ID else None
+
     async def register_claim(self, transcript: str, insured_policy_id: object) -> str:
         self.registered.append((transcript, insured_policy_id))
         return "CP-10042"
@@ -192,6 +195,7 @@ def test_correct_code_verifies_the_caller_and_links_their_policy() -> None:
     assert tools.texts_sent == ["+14165550193"]  # the phone ON FILE gets the code
     out = run(call.on_openai(tool_call("check_verification_code", {"code": GOOD_CODE})))
     assert reply(out)["verified"] is True
+    assert reply(out)["vehicle_on_policy"] == "2019 Honda Civic"  # confirm it, don't ask
     assert call.identity_verified and call.insured_policy_id == POLICY_ID
 
 
@@ -279,3 +283,73 @@ def test_time_limit_warns_then_ends() -> None:
     assert call.check_time() == []  # warned only once
     clock.now += 50  # past 300 s
     assert call.check_time() == [("end", {"transfer": False})]
+
+
+def test_turn_detection_waits_for_the_caller_to_finish() -> None:
+    session = make_call().session_update()["session"]
+    assert session["audio"]["input"]["turn_detection"] == {
+        "type": "semantic_vad",
+        "eagerness": "low",
+    }
+
+
+def test_transcript_keeps_the_order_people_spoke_in() -> None:
+    call = make_call()
+
+    def added(item_id: str, role: str) -> dict:  # type: ignore[type-arg]
+        return {
+            "type": "conversation.item.added",
+            "item": {"id": item_id, "type": "message", "role": role},
+        }
+
+    run(call.on_openai(added("u1", "user")))  # caller reads the code
+    run(call.on_openai(added("a1", "assistant")))  # agent starts replying
+    # the agent's words arrive BEFORE the caller's transcription
+    run(
+        call.on_openai(
+            {
+                "type": "response.output_audio_transcript.done",
+                "item_id": "a1",
+                "transcript": "Verified.",
+            }
+        )
+    )
+    run(
+        call.on_openai(
+            {
+                "type": "conversation.item.input_audio_transcription.completed",
+                "item_id": "u1",
+                "transcript": "885178",
+            }
+        )
+    )
+    assert call.transcript_text().splitlines() == ["Caller: 885178", "Agent: Verified."]
+
+
+def test_usage_is_counted_by_token_kind() -> None:
+    call = make_call()
+    usage = {
+        "input_tokens": 1000,
+        "output_tokens": 300,
+        "input_token_details": {
+            "text_tokens": 600,
+            "audio_tokens": 400,
+            "cached_tokens": 500,
+            "cached_tokens_details": {"text_tokens": 400, "audio_tokens": 100},
+        },
+        "output_token_details": {"text_tokens": 50, "audio_tokens": 250},
+    }
+    run(
+        call.on_openai(
+            {"type": "response.done", "response": {"status": "completed", "usage": usage}}
+        )
+    )
+    assert call.usage == {
+        "text_in": 200,
+        "audio_in": 300,
+        "cached_text_in": 400,
+        "cached_audio_in": 100,
+        "text_out": 50,
+        "audio_out": 250,
+    }
+    assert (call.tokens_in, call.tokens_out) == (1000, 300)

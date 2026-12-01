@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     # --- Rules ---
     # Repair estimates above this (CAD) are flagged for senior review.
     senior_review_threshold_cad: float = 10_000
+    # Business timezone: "today" in a claim means the day it was reported HERE,
+    # not on the server's UTC clock.
+    app_timezone: str = "America/Toronto"
 
     # --- Policy search (RAG) ---
     # How many policy sections to retrieve per claim, and the minimum cosine
@@ -67,8 +70,14 @@ class Settings(BaseSettings):
     # it costs about a third). The caller's words are transcribed by this model:
     openai_transcribe_model: str | None = None
     openai_realtime_voice: str = "marin"
-    openai_realtime_price_input_per_1m: float = 0  # audio prices; text is cheaper
+    # Realtime prices per 1M tokens (0 = not counted). The first two are AUDIO.
+    openai_realtime_price_input_per_1m: float = 0
     openai_realtime_price_output_per_1m: float = 0
+    openai_realtime_price_cached_audio_input_per_1m: float = 0
+    openai_realtime_price_text_input_per_1m: float = 0
+    openai_realtime_price_cached_text_input_per_1m: float = 0
+    openai_realtime_price_text_output_per_1m: float = 0
+    openai_transcribe_price_per_minute: float = 0
     twilio_account_sid: str | None = None
     # Verifies that webhooks come from Twilio and signs the stream token. Secret.
     twilio_auth_token: SecretStr | None = None

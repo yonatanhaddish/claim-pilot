@@ -130,6 +130,8 @@ class VoiceTools(Protocol):
 
     async def check_code(self, phone: str, code: str) -> bool: ...
 
+    async def policy_vehicle(self, insured_policy_id: Any) -> str | None: ...  # "2019 Honda Civic"
+
     async def register_claim(self, transcript: str, insured_policy_id: Any) -> str: ...
 
 
@@ -162,10 +164,14 @@ class VoiceCall:
     ended: bool = False
     tokens_in: int = 0
     tokens_out: int = 0
+    # token counts by kind (text/audio, cached or not): they're priced very differently
+    usage: dict[str, int] = field(default_factory=dict)
     started_at: float = 0.0
     _warned: bool = False
     # the policy the code was sent for; never shown to the model
     _pending: tuple[Any, str] | None = None
+    # conversation order: item id → its line in `transcript` (filled in when transcribed)
+    _slots: dict[str, int] = field(default_factory=dict)
     # barge-in bookkeeping
     _latest_media_ms: int = 0
     _item_id: str | None = None
@@ -186,7 +192,9 @@ class VoiceCall:
                     # Twilio sends and expects G.711 μ-law, 8 kHz: no conversion needed.
                     "input": {
                         "format": {"type": "audio/pcmu"},
-                        "turn_detection": {"type": "server_vad"},
+                        # Semantic VAD waits until the caller has finished their thought
+                        # ("low" = patient), instead of jumping in at every short pause.
+                        "turn_detection": {"type": "semantic_vad", "eagerness": "low"},
                         "transcription": {"model": self.config.transcribe_model},
                     },
                     "output": {"format": {"type": "audio/pcmu"}, "voice": self.config.voice},
@@ -201,7 +209,7 @@ class VoiceCall:
 
     def transcript_text(self) -> str:
         names = {"caller": "Caller", "agent": "Agent"}
-        return "\n".join(f"{names[who]}: {text}" for who, text in self.transcript)
+        return "\n".join(f"{names[who]}: {text}" for who, text in self.transcript if text)
 
     # --- events from Twilio ------------------------------------------------------------------
 
@@ -233,11 +241,14 @@ class VoiceCall:
             return self._agent_audio(event)
         if kind == "input_audio_buffer.speech_started":
             return self._barge_in()
+        if kind == "conversation.item.added":
+            self._reserve_line(event.get("item") or {})
+            return []
         if kind == "conversation.item.input_audio_transcription.completed":
-            return self._caller_said(event.get("transcript", ""))
+            return self._caller_said(event.get("transcript", ""), event.get("item_id"))
         if kind == "response.output_audio_transcript.done":
             if text := (event.get("transcript") or "").strip():
-                self.transcript.append(("agent", text))
+                self._put_line("agent", text, event.get("item_id"))
             return []
         if kind == "response.done":
             return await self._response_done(event.get("response") or {})
@@ -276,11 +287,29 @@ class VoiceCall:
         self._item_id = self._item_started_ms = None
         return out
 
-    def _caller_said(self, text: str) -> list[Out]:
+    def _reserve_line(self, item: dict[str, Any]) -> None:
+        """Keep a place for each spoken turn in the order it happened.
+
+        The caller's words are transcribed a moment AFTER the agent has already
+        started replying, so appending on arrival would put the reply first.
+        """
+        speaker = {"user": "caller", "assistant": "agent"}.get(item.get("role", ""))
+        if item.get("type") == "message" and speaker and item.get("id"):
+            self._slots[item["id"]] = len(self.transcript)
+            self.transcript.append((speaker, ""))
+
+    def _put_line(self, speaker: str, text: str, item_id: str | None) -> None:
+        slot = self._slots.get(item_id or "")
+        if slot is not None and not self.transcript[slot][1]:
+            self.transcript[slot] = (speaker, text)
+        else:
+            self.transcript.append((speaker, text))
+
+    def _caller_said(self, text: str, item_id: str | None = None) -> list[Out]:
         text = text.strip()
         if not text:
             return []
-        self.transcript.append(("caller", text))
+        self._put_line("caller", text, item_id)
         found = detect_escalation(text)
         if found is None or self.escalation_reason is not None:
             return []
@@ -314,9 +343,7 @@ class VoiceCall:
         return line + "Do not ask any more questions and do not call any tool."
 
     async def _response_done(self, response: dict[str, Any]) -> list[Out]:
-        usage = response.get("usage") or {}
-        self.tokens_in += int(usage.get("input_tokens") or 0)
-        self.tokens_out += int(usage.get("output_tokens") or 0)
+        self._count_usage(response.get("usage") or {})
 
         out: list[Out] = []
         calls = [i for i in response.get("output") or [] if i.get("type") == "function_call"]
@@ -333,6 +360,30 @@ class VoiceCall:
             # The farewell / handoff line has been generated; end once Twilio has played it.
             out.append(("twilio", self._mark()))
         return out
+
+    def _count_usage(self, usage: dict[str, Any]) -> None:
+        tokens_in = int(usage.get("input_tokens") or 0)
+        tokens_out = int(usage.get("output_tokens") or 0)
+        self.tokens_in += tokens_in
+        self.tokens_out += tokens_out
+        details_in = usage.get("input_token_details")
+        details_out = usage.get("output_token_details")
+        if not details_in or not details_out:  # no breakdown: count it all as audio
+            counts = {"audio_in": tokens_in, "audio_out": tokens_out}
+        else:
+            cached = details_in.get("cached_tokens_details") or {}
+            cached_text = int(cached.get("text_tokens") or 0)
+            cached_audio = int(cached.get("audio_tokens") or 0)
+            counts = {
+                "text_in": int(details_in.get("text_tokens") or 0) - cached_text,
+                "audio_in": int(details_in.get("audio_tokens") or 0) - cached_audio,
+                "cached_text_in": cached_text,
+                "cached_audio_in": cached_audio,
+                "text_out": int(details_out.get("text_tokens") or 0),
+                "audio_out": int(details_out.get("audio_tokens") or 0),
+            }
+        for kind, n in counts.items():
+            self.usage[kind] = self.usage.get(kind, 0) + max(0, n)
 
     def _mark(self) -> dict[str, Any]:
         return {"event": "mark", "streamSid": self.stream_sid, "mark": {"name": END_MARK}}
@@ -370,9 +421,14 @@ class VoiceCall:
                 if ok and self._pending is not None:
                     self.identity_verified = True
                     self.insured_policy_id = self._pending[0]
+                    vehicle = await self.tools.policy_vehicle(self.insured_policy_id)
                     result = {
                         "verified": True,
-                        "note": "Say the identity is verified (once), then ask how you can help.",
+                        "vehicle_on_policy": vehicle,
+                        "note": "Say the identity is verified (once), then ask how you can help. "
+                        "Don't ask for the vehicle: when you need it, ask a yes/no question "
+                        "('Was it your <vehicle_on_policy>?'). "
+                        "Ask for details only if they say no.",
                     }
                 elif self.code_checks >= MAX_CODE_CHECKS:
                     return self._identity_failed(call_id)

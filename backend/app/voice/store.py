@@ -23,7 +23,7 @@ import psycopg
 
 from app.pipeline import AnalysisServices, add_event, analyze_claim, create_claim
 
-PROMPT_NAME = "voice_agent_v3"  # the agent's prompt in prompts/; logged with each call's cost
+PROMPT_NAME = "voice_agent_v4"  # the agent's prompt in prompts/; logged with each call's cost
 
 
 PROVINCES = {
@@ -92,6 +92,18 @@ def find_policy_phone(
         if names_match(full_name, holder_name):
             return policy_id, phone_on_file
     return None
+
+
+def policy_vehicle(conn: psycopg.Connection, insured_policy_id: UUID) -> str | None:
+    """'2019 Honda Civic': only said to a caller who already passed the code check."""
+    row = conn.execute(
+        "select vehicle_year, vehicle_make, vehicle_model from public.insured_policies"
+        " where id = %s",
+        (insured_policy_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return " ".join(str(part) for part in row if part) or None
 
 
 def staff_id_for_email(conn: psycopg.Connection, email: str | None) -> UUID | None:

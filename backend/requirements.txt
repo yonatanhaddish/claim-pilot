@@ -16,3 +16,4 @@ websockets==17.4        # OpenAI Realtime connection (used by the openai SDK)
 # Dev / CI
 pytest==9.2.0
 ruff==0.17.6
+tzdata==2026.6  # timezone data for zoneinfo (Windows and slim Linux images lack it)

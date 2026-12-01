@@ -21,7 +21,8 @@ caller ──phone──► Twilio ──POST /voice/incoming──► API (sign
 
 Code: `backend/app/voice/` (`routes.py` I/O, `call.py` logic, `escalation.py` rules,
 `store.py` DB, `otp.py` text-message codes, `twilio.py` TwiML/signatures). Prompt:
-`backend/prompts/voice_agent_v3.md`. Docs checked on 2026-11-29 (OpenAI Realtime GA,
+`backend/prompts/voice_agent_v4.md` (one question per turn, confirm only the last
+answer, one read-back at the end, vehicle confirmed from the policy). Docs checked on 2026-11-29 (OpenAI Realtime GA,
 Twilio Media Streams, Twilio Verify).
 
 ## Identity check (enforced in code)
@@ -37,7 +38,9 @@ Twilio Media Streams, Twilio Verify).
    - Correct: the claim is linked to that policy, so the coverage rules run.
    - Wrong: the caller can try 3 codes and request a code twice. After that, code (not
      the model) hands the call to a person, with reason **Identity not verified**.
-5. `submit_claim` **refuses to run until the code check has passed**. The only thing
+5. Once verified, the agent gets the **vehicle on the policy** and only asks "Was it your
+   2019 Honda Civic?". It asks for the vehicle only if the caller says no.
+6. `submit_claim` **refuses to run until the code check has passed**. The only thing
    allowed before verification is an emergency handoff (injury or at the scene).
 
 **Demo phone:** the synthetic policies have 555 numbers, which can't receive texts. With
@@ -80,7 +83,10 @@ ends.
    |---|---|
    | `OPENAI_REALTIME_MODEL` | `gpt-realtime-2.1-mini` |
    | `OPENAI_TRANSCRIBE_MODEL` | `gpt-transcribe` |
-   | `OPENAI_REALTIME_PRICE_INPUT_PER_1M` / `..._OUTPUT_...` | `10.00` / `20.00` |
+   | `OPENAI_REALTIME_PRICE_INPUT_PER_1M` / `..._OUTPUT_...` | `10.00` / `20.00` (audio) |
+   | `OPENAI_REALTIME_PRICE_CACHED_AUDIO_INPUT_PER_1M` | `0.30` |
+   | `OPENAI_REALTIME_PRICE_TEXT_INPUT_PER_1M` / `..._CACHED_TEXT_INPUT_...` / `..._TEXT_OUTPUT_...` | `0.60` / `0.06` / `2.40` |
+   | `OPENAI_TRANSCRIBE_PRICE_PER_MINUTE` | `0.0045` |
    | `TWILIO_ACCOUNT_SID` | Twilio Console → Account Info |
    | `TWILIO_AUTH_TOKEN` | Twilio Console → Account Info (**secret**) |
    | `PUBLIC_BASE_URL` | `https://<your-render-service>.onrender.com` (no trailing slash) |
@@ -117,9 +123,16 @@ Tran** (613 555 0518).
 
 ## Cost and limits
 
-- **Cost:** OpenAI realtime-mini audio costs $10 in / $20 out per 1M tokens, plus
-  transcription. Each call's cost is saved in `call_sessions.cost_usd` and counted under
-  **Metrics** (step `voice`).
+- **Cost:** each kind of realtime token is priced separately (prices checked 2026-11-30
+  for gpt-realtime-2.1-mini, per 1M tokens): audio $10 in, $0.30 cached in, $20 out; text
+  $0.60 in, $0.06 cached in, $2.40 out. Transcription is $0.0045 per minute. Every turn
+  re-reads the conversation so far, mostly from the cheap cache. Each call's cost is saved
+  in `call_sessions.cost_usd` and counted under **Metrics** (step `voice`).
+- **Turn-taking:** semantic VAD with low eagerness. The model waits until the caller has
+  finished their thought, instead of answering at every pause. OpenAI accepted this
+  setting for the mini model (tested 2026-11-30).
+- **Transcript order:** lines are saved in the order people spoke (`conversation.item.added`),
+  not in the order their transcriptions arrived.
 - **Call length:** calls end at `VOICE_MAX_CALL_SECONDS` (default 300). The agent starts
   wrapping up 45 seconds before.
 - **Privacy:** a voice AI has to hear the caller, so names and policy numbers reach the

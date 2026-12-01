@@ -19,7 +19,7 @@ The AI never sets status 'approved'. Only POST /claims/{id}/review (a human) can
 
 import logging
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 import psycopg
@@ -34,6 +34,7 @@ from app.policies import find_insured_policy_with_id, get_insured_policy, policy
 from app.rag.answer import PolicyAnswer, answer_policy_questions
 from app.rules import InsuredPolicy, RuleResult, flags, run_rules
 from app.telemetry import Prices, record_embedding_call, record_llm_call
+from app.timeutil import DEFAULT_TIMEZONE, local_date
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,11 @@ class AnalysisServices:
     top_k: int = 5
     match_threshold: float = 0.3
     senior_review_threshold: float = 10_000
+    timezone: str = DEFAULT_TIMEZONE
+
+    def reported_on(self, created_at: datetime) -> date:
+        """The day a claim was reported, in the business timezone ("today" in its text)."""
+        return local_date(created_at, self.timezone)
 
     @classmethod
     def from_settings(
@@ -60,6 +66,7 @@ class AnalysisServices:
             top_k=settings.rag_top_k,
             match_threshold=settings.rag_match_threshold,
             senior_review_threshold=settings.senior_review_threshold_cad,
+            timezone=settings.app_timezone,
         )
 
 
@@ -251,17 +258,20 @@ def analyze_claim(
 ) -> ClaimAnalysis:
     """Run every step for one claim and save the results. The caller commits."""
     row = conn.execute(
-        "select raw_text, insured_policy_id from public.claims where id = %s for update",
+        "select raw_text, insured_policy_id, created_at from public.claims"
+        " where id = %s for update",
         (claim_id,),
     ).fetchone()
     if row is None:
         raise LookupError(f"claim {claim_id} not found")
-    raw_text, linked_policy_id = row
+    raw_text, linked_policy_id, created_at = row
+    # Re-running later must not move "today": it's the day the claim was reported.
+    reported_on = today or services.reported_on(created_at)
 
     analysis = ClaimAnalysis(claim_id)
     try:
         with conn.transaction():  # savepoint: all-or-nothing for the analysis rows
-            _run(conn, analysis, raw_text, linked_policy_id, services, today or date.today())
+            _run(conn, analysis, raw_text, linked_policy_id, services, reported_on)
     except Exception as exc:  # noqa: BLE001  never crash the request; a human takes over
         logger.exception("Analysis of claim %s failed", claim_id)
         # The savepoint rolled back this run; don't leave an older run's results

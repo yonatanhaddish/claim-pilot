@@ -54,6 +54,16 @@ services:
         sync: false
       - key: OPENAI_REALTIME_PRICE_OUTPUT_PER_1M
         sync: false
+      - key: OPENAI_REALTIME_PRICE_CACHED_AUDIO_INPUT_PER_1M
+        sync: false
+      - key: OPENAI_REALTIME_PRICE_TEXT_INPUT_PER_1M
+        sync: false
+      - key: OPENAI_REALTIME_PRICE_CACHED_TEXT_INPUT_PER_1M
+        sync: false
+      - key: OPENAI_REALTIME_PRICE_TEXT_OUTPUT_PER_1M
+        sync: false
+      - key: OPENAI_TRANSCRIBE_PRICE_PER_MINUTE
+        sync: false
       - key: TWILIO_ACCOUNT_SID
         sync: false
       - key: TWILIO_AUTH_TOKEN # secret

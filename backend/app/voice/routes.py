@@ -169,6 +169,13 @@ class DbVoiceTools:
     async def check_code(self, phone: str, code: str) -> bool:
         return await self.runtime.run_db(self.runtime.verify().check, self._code_phone(phone), code)
 
+    async def policy_vehicle(self, insured_policy_id: Any) -> str | None:
+        def look_up() -> str | None:
+            with self.runtime.db() as conn:
+                return store.policy_vehicle(conn, insured_policy_id)
+
+        return await self.runtime.run_db(look_up)
+
     async def register_claim(self, transcript: str, insured_policy_id: Any) -> str:
         def create() -> tuple[Any, str]:
             with self.runtime.db() as conn:
@@ -338,17 +345,32 @@ async def _run_call(ws: WebSocket, runtime: VoiceRuntime, call: VoiceCall) -> bo
     return result["transfer"]
 
 
+def call_cost(usage: dict[str, int], minutes: float, s: Settings) -> float:
+    """USD for one call: each kind of realtime token at its own price, plus transcription.
+
+    Audio costs about 17x text, and re-read (cached) audio about 3% of new audio,
+    so pricing every token as audio overstated calls several times over.
+    """
+    per_1m = {
+        "audio_in": s.openai_realtime_price_input_per_1m,
+        "audio_out": s.openai_realtime_price_output_per_1m,
+        "cached_audio_in": s.openai_realtime_price_cached_audio_input_per_1m,
+        "text_in": s.openai_realtime_price_text_input_per_1m,
+        "cached_text_in": s.openai_realtime_price_cached_text_input_per_1m,
+        "text_out": s.openai_realtime_price_text_output_per_1m,
+    }
+    tokens = sum(n * per_1m.get(kind, 0) for kind, n in usage.items()) / 1_000_000
+    return tokens + minutes * s.openai_transcribe_price_per_minute
+
+
 def _save_in_background(runtime: VoiceRuntime, call: VoiceCall, tools: Any, started: Any) -> None:
-    s = runtime.settings
-    cost = (
-        call.tokens_in * s.openai_realtime_price_input_per_1m
-        + call.tokens_out * s.openai_realtime_price_output_per_1m
-    ) / 1_000_000
+    ended = store.utc_now()
+    minutes = max(0.0, (ended - started).total_seconds() / 60)
     record = store.CallRecord(
         call_sid=call.call_sid or "unknown",
         transcript=call.transcript_text(),
         started_at=started,
-        ended_at=store.utc_now(),
+        ended_at=ended,
         claim_id=getattr(tools, "claim_id", None),
         identity_verified=call.identity_verified,
         insured_policy_id=call.insured_policy_id,
@@ -357,7 +379,7 @@ def _save_in_background(runtime: VoiceRuntime, call: VoiceCall, tools: Any, star
         model=call.config.model,
         tokens_in=call.tokens_in,
         tokens_out=call.tokens_out,
-        cost_usd=cost,
+        cost_usd=call_cost(call.usage, minutes, runtime.settings),
     )
 
     def save() -> None:
@@ -365,7 +387,9 @@ def _save_in_background(runtime: VoiceRuntime, call: VoiceCall, tools: Any, star
             runtime.save_call(record)
             return
         with runtime.db() as conn:
-            store.finalize_call(conn, record, runtime.services, s.voice_assignee_email)
+            store.finalize_call(
+                conn, record, runtime.services, runtime.settings.voice_assignee_email
+            )
 
     async def run() -> None:
         try:

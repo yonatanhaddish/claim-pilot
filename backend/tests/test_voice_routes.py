@@ -109,6 +109,8 @@ def test_agent_prompt_lets_the_caller_choose_english_or_french() -> None:
     assert "For English, say English" in text and "Pour le français, dites français" in text
     assert "use ONLY that language" in text
     assert "send_verification_code" in text and "check_verification_code" in text
+    assert "ONE question per turn" in text and "confirm ONLY that answer" in text
+    assert "do NOT ask for the year, make or model" in text
     assert "I'm an AI assistant" in text and "enregistré" in text  # disclosure in both
 
 
@@ -196,6 +198,9 @@ class FakeTools:
 
     async def check_code(self, phone: str, code: str) -> bool:
         return True
+
+    async def policy_vehicle(self, insured_policy_id: Any) -> str | None:
+        return "2019 Honda Civic"
 
     async def register_claim(self, transcript: str, insured_policy_id: Any) -> str:
         return "CP-10099"
@@ -291,3 +296,20 @@ def test_stream_with_a_bad_token_is_refused_before_any_ai_call() -> None:
         ws.send_text(start_message("bad-token"))
         assert ws.receive()["type"] == "websocket.close"
     assert connected == []  # no OpenAI session was opened (no cost)
+
+
+def test_call_cost_prices_each_token_kind_separately() -> None:
+    from app.voice.routes import call_cost
+
+    s = voice_settings(
+        openai_realtime_price_input_per_1m=10,
+        openai_realtime_price_output_per_1m=20,
+        openai_realtime_price_cached_audio_input_per_1m=0.3,
+        openai_realtime_price_text_input_per_1m=0.6,
+        openai_realtime_price_cached_text_input_per_1m=0.06,
+        openai_realtime_price_text_output_per_1m=2.4,
+        openai_transcribe_price_per_minute=0.0045,
+    )
+    usage = {"audio_in": 1_000_000, "cached_audio_in": 1_000_000, "text_in": 1_000_000}
+    assert round(call_cost(usage, 2, s), 4) == round(10 + 0.3 + 0.6 + 2 * 0.0045, 4)
+    assert call_cost({}, 0, s) == 0

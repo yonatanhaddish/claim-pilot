@@ -21,6 +21,7 @@ from app.llm.base import LLMError, LLMProvider, LLMUsage
 from app.llm.schema import strict_json_schema
 from app.pii import MaskResult, mask
 from app.schemas import ClaimExtraction
+from app.timeutil import local_today
 
 PROMPTS_DIR = Path(__file__).resolve().parents[1] / "prompts"
 PROMPT_NAME = "extraction_v1"  # bump to extraction_v2 to change the prompt; it's logged
@@ -122,7 +123,7 @@ def extract_claim(
         status="needs_manual_review", masked=masked, prompt_version=prompt.version
     )
     schema = strict_json_schema(ClaimExtraction)
-    first_message = _user_message(masked.masked_text, reported_on or date.today())
+    first_message = _user_message(masked.masked_text, reported_on or local_today())
     message = first_message
     problem = "no attempt made"
 

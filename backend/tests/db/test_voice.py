@@ -10,7 +10,13 @@ import psycopg
 
 from app.llm import FakeEmbedder, FakeProvider
 from app.pipeline import AnalysisServices
-from app.voice.store import CallRecord, finalize_call, find_policy_phone, register_claim
+from app.voice.store import (
+    CallRecord,
+    finalize_call,
+    find_policy_phone,
+    policy_vehicle,
+    register_claim,
+)
 from tests.db.test_api import FINDINGS, NoCommit
 from tests.fixtures import valid_extraction
 
@@ -164,3 +170,14 @@ def test_hang_up_during_greeting_saves_the_call_but_no_claim(db: psycopg.Connect
         "select claim_id from public.call_sessions where call_sid = %s", (rec.call_sid,)
     ).fetchone()
     assert saved == (None,)
+
+
+def test_vehicle_on_policy_for_the_yes_no_question(db: psycopg.Connection) -> None:
+    policy_id = add_policy(db)
+    assert policy_vehicle(db, policy_id) is None  # this test policy has no vehicle
+    db.execute(
+        "update public.insured_policies set vehicle_year = 2019, vehicle_make = 'Honda',"
+        " vehicle_model = 'Civic' where id = %s",
+        (policy_id,),
+    )
+    assert policy_vehicle(db, policy_id) == "2019 Honda Civic"

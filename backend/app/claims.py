@@ -240,7 +240,8 @@ def review_claim(
             if claim["insured_policy_id"]
             else None
         )
-        results = run_rules(edited, policy, today or date.today(), services.senior_review_threshold)
+        reported_on = today or services.reported_on(claim["created_at"])
+        results = run_rules(edited, policy, reported_on, services.senior_review_threshold)
         save_rule_results(conn, claim_id, results)
         conn.execute("update public.claims set status = 'in_review' where id = %s", (claim_id,))
         before_values = {

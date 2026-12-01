@@ -133,7 +133,9 @@
 - [x] Live call 2026-11-29: identity verified, read-back confirmed, claim number CP-10010 given; the claim was saved as Voice and analyzed (extraction → policy findings)
 - [x] `prompts/voice_agent_v2.md`: the greeting asks the caller to choose English or French, then only that language is used; no repeated confirmations. Signature failures now log whether the URL or the token is wrong (never the token)
 - [x] Identity by text-message code (user request, 2026-11-29): full name + phone + province → Twilio Verify texts a one-time code to the phone on the policy; same reply whether or not the details matched; 3 codes and 2 sends, then a code-enforced handoff (`identity_not_verified`); `submit_claim` refused until verified; the verified policy is linked to the claim. Migration 0900 (phone, province; synthetic 555 numbers; applied to main + test). `VOICE_DEMO_PHONE` receives the codes for the demo. Prompt v3. Tests: 261 unit + 57 DB pass
-- [ ] User: Twilio Verify Service + `TWILIO_VERIFY_SERVICE_SID`, `VOICE_DEMO_PHONE` on Render
+- [x] User: Twilio Verify Service + `TWILIO_VERIFY_SERVICE_SID`, `VOICE_DEMO_PHONE` on Render
+- [x] Live call 2026-11-30 (CP-10011): code texted and accepted, claim linked to AUT-4821-0093, vehicle-year mismatch flagged (2018 said vs 2019 on policy)
+- [x] Fixes from that call: "today" resolved in UTC (2026-12-01 for a 9:18 p.m. Toronto call) → claims are dated by their creation time in `APP_TIMEZONE` (default America/Toronto), so re-running later doesn't shift it either; semantic VAD (low eagerness); prompt v4 (one question per turn, confirm only the last answer, one read-back, vehicle confirmed yes/no from the policy); transcript ordered by `conversation.item.added`; cost priced per token kind + transcription minutes (the call showed $0.89 when everything was priced as audio)
 - [ ] Live call: code received and accepted, claim linked to the policy; wrong codes hand off; "I'm hurt" escalates; French call
 - [ ] Commit
 
@@ -142,7 +144,7 @@
 ### 2026-11-29: Phase 10 live setup
 - **403 on the webhook (Twilio error 11200, "application error"):** first `PUBLIC_BASE_URL` was missing the final "m" (`.co`), then `TWILIO_AUTH_TOKEN` held the Account SID (`AC...`) instead of the Auth Token. Both are fixed on Render. To make this quick to find next time, a rejected webhook now logs the cause (`Rejected /voice/incoming: ...`).
 - **First live call (CP-10010):** 3 min 14 s, identity verified, analyzed. The recorded cost was $0.29; it's an overestimate, because every realtime token is priced at the audio rate. The transcript from `gpt-transcribe` is less accurate than what the agent heard (for example "AUT4820093" and one garbled line), so adjusters should treat it as a record of the call, not the source for numbers. The caller said a phone number; it's masked before extraction.
-- Follow-ups: price realtime text and audio tokens separately; optionally set the transcription language after the caller chooses one.
+- Follow-up: optionally set the transcription language after the caller chooses one.
 
 ### 2026-11-28/29: Phase 9 complete
 - Render free web service (virginia, Python 3.13.18, rootDir backend) is live. The first deploy failed fast with `ProviderConfigError: OPENAI_MODEL not set`, the intended startup check. Render's GitHub App initially only had access to another account; it was installed on the user's account for `claim-pilot`.
