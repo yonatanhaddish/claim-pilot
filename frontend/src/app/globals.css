@@ -71,3 +71,14 @@
   background-image: radial-gradient(rgb(14 116 144 / 0.22) 1.2px, transparent 1.2px);
   background-size: 18px 18px;
 }
+
+/*
+ * Design choice: square corners everywhere (cards, buttons, inputs, badges,
+ * images). One rule here instead of editing every `rounded-*` class, so it's
+ * easy to change back: delete this block.
+ */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}

@@ -9,7 +9,7 @@ export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
           <stop offset="1" stopColor="#0e7490" />
         </linearGradient>
       </defs>
-      <rect width="32" height="32" rx="9" fill="url(#logo-grad)" />
+      <rect width="32" height="32" fill="url(#logo-grad)" />
       <path
         d="M16 6.5 23.5 9.5v6c0 4.6-3.1 8.4-7.5 10-4.4-1.6-7.5-5.4-7.5-10v-6L16 6.5Z"
         fill="white"
