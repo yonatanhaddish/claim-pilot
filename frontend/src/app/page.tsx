@@ -27,7 +27,7 @@ export default function LandingPage() {
       </header>
 
       <main className="relative z-10 flex flex-1 items-center">
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:py-16">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:py-16 [@media(max-height:640px)]:lg:py-4">
           <div>
             <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
               Faster first notice of loss.{" "}
@@ -47,10 +47,10 @@ export default function LandingPage() {
               Portfolio demo · synthetic data only · not a real insurer
             </p>
           </div>
-          {/* a bit smaller on short, wide screens (e.g. 1280x560) */}
+          {/* short, wide screens (e.g. 1280x560): as big as fits without scrolling */}
           <HeroImage
             priority
-            className="mx-auto w-full max-w-xl shadow-black/25 [@media(max-height:640px)]:lg:max-w-[30rem]"
+            className="mx-auto w-full max-w-xl shadow-black/25 [@media(max-height:640px)]:lg:max-h-[calc(100dvh-7rem)] [@media(max-height:640px)]:lg:w-auto"
           />
         </div>
       </main>
