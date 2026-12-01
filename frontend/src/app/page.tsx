@@ -1,5 +1,5 @@
 /**
- * Public landing page: a navbar and one hero on a grey (#d9d9d9) background.
+ * Public landing page: a navbar and one hero on a grey (#e5e5e5) background.
  * Static (no data); the only client part is the login button.
  */
 import Link from "next/link";
@@ -10,14 +10,14 @@ import { Logo } from "@/components/logo";
 
 export default function LandingPage() {
   return (
-    <div className="relative flex min-h-dvh flex-1 flex-col overflow-hidden bg-[#d9d9d9]">
+    <div className="relative flex min-h-dvh flex-1 flex-col overflow-hidden bg-[#e5e5e5]">
       {/* soft light glow behind the artwork */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-1/4 -right-40 h-[36rem] w-[36rem] rounded-full bg-white/20 blur-3xl"
       />
 
-      <header className="relative z-10 border-b border-black/10 bg-[#d9d9d9]">
+      <header className="relative z-10 border-b border-black/10 bg-[#e5e5e5]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <Link href="/" aria-label="ClaimPilot AI home">
             <Logo />
