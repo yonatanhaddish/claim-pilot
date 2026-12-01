@@ -21,7 +21,7 @@ caller ──phone──► Twilio ──POST /voice/incoming──► API (sign
 
 Code: `backend/app/voice/` (`routes.py` I/O, `call.py` logic, `escalation.py` rules,
 `store.py` DB, `otp.py` text-message codes, `twilio.py` TwiML/signatures). Prompt:
-`backend/prompts/voice_agent_v4.md` (one question per turn, confirm only the last
+`backend/prompts/voice_agent_v5.md` (one question per turn, confirm only the last
 answer, one read-back at the end, vehicle confirmed from the policy). Docs checked on 2026-11-29 (OpenAI Realtime GA,
 Twilio Media Streams, Twilio Verify).
 
@@ -52,8 +52,12 @@ deployment it stays empty, and codes go to the policy's phone.
 Escalation is decided twice:
 - **by the agent**, which follows its prompt, and
 - **by code**, on every transcribed caller sentence (`escalation.py`, English and French):
-  - injury, and being still at the scene → **immediately**; the caller is also told to
-    call 911 if needed
+  - **emergency** (danger right now: bleeding, unconscious, can't breathe, trapped, fire,
+    "we need an ambulance") and **still at the scene** → **immediately**, and these two
+    are the only cases where the caller is told to call 911 if anyone needs urgent help
+  - **injury** (for example "my neck has hurt since Monday") → **immediately**, to an
+    injury specialist, with no 911 line. People call 911 before their insurer, so most
+    injury calls come in later
   - "agent", "human" or "representative"
   - billing, payments, cancellation
 
@@ -110,8 +114,9 @@ ends.
 - About 20 seconds after hanging up, the claim appears in the queue as **Voice**, analyzed.
 - Read three wrong codes: the agent says it couldn't verify you, and hands off (**Reason:
   Identity not verified**).
-- Call again and say **"I'm hurt"**. The agent hands off at once, and the claim's History
-  shows **Escalated · Reason: Injury**.
+- Call again and say **"I'm hurt"**. The agent says sorry, says injury claims go to a
+  specialist, and hands off with no 911 line. History shows **Escalated · Reason: Injury**.
+  Saying **"my passenger is bleeding"** instead adds the 911 line (**Reason: Emergency**).
 - French: after the greeting, say **« français »**. The rest of the call is in French.
 - **If the call fails with "an application error has occurred"**, look in Render's log for
   `Rejected /voice/incoming:`. It says whether `PUBLIC_BASE_URL` or `TWILIO_AUTH_TOKEN` is

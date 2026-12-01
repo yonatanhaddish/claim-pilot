@@ -5,12 +5,19 @@ not a guarantee. This check runs on every transcribed caller sentence and
 forces the handoff, so "I'm hurt" escalates even if the model misses it.
 
 Reasons, most urgent first:
-    injury         someone is hurt, in pain, bleeding, needs an ambulance/hospital
-    at_scene       the caller is still at the scene of the accident (safety first)
+    emergency      danger right now: someone is bleeding, unconscious, can't breathe,
+                   trapped, a fire, "we need an ambulance" → also told to call 911
+    at_scene       the caller is still at the scene of the accident → also told 911
+                   if anyone needs urgent help
+    injury         someone was hurt (usually reported later: "my neck hurts since
+                   Monday") → handed to an injury specialist, no 911 line
     human_request  the caller asks for an agent / a person
     out_of_scope   billing, payments, cancellations: not a claims-intake matter
 
-Negation is handled for injuries: "nobody was hurt" or "personne n'est blessé"
+People call 911 before their insurer, so the 911 line is only for the first
+two: a caller who is in danger while on the phone with us.
+
+Negation is handled for injuries and emergencies: "nobody was hurt" or "personne n'est blessé"
 must NOT escalate, "my neck hurts" must. The check looks a few words back from
 the injury word for "no / nobody / not / n't / personne / aucun / pas".
 """
@@ -26,9 +33,17 @@ _INJURY = re.compile(
     re.IGNORECASE,
 )
 # "no one", "nobody", "not", "n't", "never", "without" ... and French equivalents.
+_EMERGENCY = re.compile(
+    r"\b((?:is|are|i'?m|still|keeps?) bleeding|unconscious|passed out|can'?t breathe"
+    r"|cannot breathe|not breathing|trapped|on fire|caught fire|catching fire"
+    r"|need (?:an )?ambulance|send (?:an )?ambulance"
+    r"|saigne\w*|inconscient\w*|ne respire (?:plus|pas)|coinc[ée]e?s?|en feu|pris feu"
+    r"|besoin d'une ambulance|envoyez une ambulance|au secours)\b",
+    re.IGNORECASE,
+)
 _NEGATION = re.compile(
-    r"\b(no|nobody|none|not|never|without|wasn't|weren't|isn't|aren't|didn't|nobody's"
-    r"|personne|aucun|aucune|pas|ni|sans)\b|n't\b|\bno one\b",
+    r"\b(no|nobody|none|nothing|not|never|without|wasn't|weren't|isn't|aren't|didn't|nobody's"
+    r"|personne|aucun|aucune|pas|ni|sans|rien)\b|n't\b|\bno one\b",
     re.IGNORECASE,
 )
 _AT_SCENE = re.compile(
@@ -54,7 +69,7 @@ NEGATION_WINDOW = 4  # words before the injury word that can negate it
 
 @dataclass(frozen=True)
 class Escalation:
-    reason: str  # injury | at_scene | human_request | out_of_scope
+    reason: str  # emergency | at_scene | injury | human_request | out_of_scope
     matched: str  # the words that triggered it (for the audit log)
 
 
@@ -63,8 +78,9 @@ def _plain(text: str) -> str:
     return unicodedata.normalize("NFC", text).replace("’", "'")
 
 
-def _injury(text: str) -> str | None:
-    for match in _INJURY.finditer(text):
+def _unnegated(pattern: re.Pattern[str], text: str) -> str | None:
+    """The first match that isn't negated just before it ("nobody was hurt")."""
+    for match in pattern.finditer(text):
         before = text[: match.start()].split()[-NEGATION_WINDOW:]
         # A sentence boundary resets the window: "No police. My arm hurts."
         joined = " ".join(before)
@@ -77,10 +93,13 @@ def _injury(text: str) -> str | None:
 def detect_escalation(caller_text: str) -> Escalation | None:
     """The most urgent reason to hand this call to a human, or None."""
     text = _plain(caller_text)
-    if hit := _injury(text):
+    if hit := _unnegated(_EMERGENCY, text):
+        return Escalation("emergency", hit)
+    if match := _AT_SCENE.search(text):
+        return Escalation("at_scene", match.group(0))
+    if hit := _unnegated(_INJURY, text):
         return Escalation("injury", hit)
     for reason, pattern in (
-        ("at_scene", _AT_SCENE),
         ("human_request", _HUMAN),
         ("out_of_scope", _OUT_OF_SCOPE),
     ):

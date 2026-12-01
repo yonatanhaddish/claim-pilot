@@ -137,7 +137,8 @@
 - [x] Live call 2026-11-30 (CP-10011): code texted and accepted, claim linked to AUT-4821-0093, vehicle-year mismatch flagged (2018 said vs 2019 on policy)
 - [x] Fixes from that call: "today" resolved in UTC (2026-12-01 for a 9:18 p.m. Toronto call) → claims are dated by their creation time in `APP_TIMEZONE` (default America/Toronto), so re-running later doesn't shift it either; semantic VAD (low eagerness); prompt v4 (one question per turn, confirm only the last answer, one read-back, vehicle confirmed yes/no from the policy); transcript ordered by `conversation.item.added`; cost priced per token kind + transcription minutes (the call showed $0.89 when everything was priced as audio)
 - [x] Live call 2026-11-30 after the fixes (CP-10012, 3 min 54 s, $0.094): caller told the story uninterrupted, one-answer confirmations, one read-back, vehicle confirmed yes/no from the policy, transcript in speaking order, date of loss 2026-11-30. CP-10011 re-analyzed → 2026-11-30
-- [ ] Live call: "I'm hurt" escalates; 3 wrong codes hand off; French call
+- [x] 911 only for danger right now (user decision 2026-11-30): new code reason `emergency` (bleeding, unconscious, can't breathe, trapped, fire, "need an ambulance"; EN/FR, negation-aware) and `at_scene` get the 911 line; a plain `injury` goes to a specialist with no 911 (people call 911 before their insurer). Prompt v5. Tests: 276 unit pass
+- [ ] Live call: "I'm hurt" hands off without 911; 3 wrong codes hand off; French call
 - [ ] Commit
 
 ## Log

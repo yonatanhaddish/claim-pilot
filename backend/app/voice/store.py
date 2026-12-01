@@ -23,7 +23,7 @@ import psycopg
 
 from app.pipeline import AnalysisServices, add_event, analyze_claim, create_claim
 
-PROMPT_NAME = "voice_agent_v4"  # the agent's prompt in prompts/; logged with each call's cost
+PROMPT_NAME = "voice_agent_v5"  # the agent's prompt in prompts/; logged with each call's cost
 
 
 PROVINCES = {

@@ -44,5 +44,5 @@ flowchart LR
 | Evals (`evals/`, `app/evaluation.py`, `app/rag/memory_index.py`) | done (Phase 8) | 25 labelled synthetic claims → accuracy, hallucination, citations, escalation, latency, cost → `evals/results/latest.md`; in-memory policy search, no DB |
 | CI (`.github/workflows/ci.yml`) | done (Phase 8) | every push: ruff + pytest (fake AI), frontend lint/types/tests/build, API-types drift check; manual: real evals with an accuracy gate |
 | Deployment (`render.yaml`, `docs/deployment.md`) | done (Phase 9) | backend on Render free tier (virginia), frontend on Vercel (root `frontend`), main Supabase project; CORS = the Vercel production domain only |
-| Voice intake (`app/voice/`, `prompts/voice_agent_v4.md`) | built (Phase 10) | Twilio Media Streams ⇄ OpenAI Realtime (μ-law passthrough); code + prompt escalation; end of call → call_sessions + voice claim → pipeline. See `docs/voice.md` |
+| Voice intake (`app/voice/`, `prompts/voice_agent_v5.md`) | built (Phase 10) | Twilio Media Streams ⇄ OpenAI Realtime (μ-law passthrough); code + prompt escalation; end of call → call_sessions + voice claim → pipeline. See `docs/voice.md` |
 | Everything else | placeholder | see `docs/progress.md` |

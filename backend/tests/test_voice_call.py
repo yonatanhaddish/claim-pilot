@@ -154,7 +154,8 @@ def test_caller_saying_im_hurt_forces_escalation_in_code() -> None:
     assert call.escalation_reason == "injury" and call.ending == "transfer"
     kinds = [m.get("type") or m.get("event") for _, m in out]
     assert kinds == ["response.cancel", "clear", "response.create"]
-    assert "911" in out[2][1]["response"]["instructions"]
+    handoff = out[2][1]["response"]["instructions"]
+    assert "specialist" in handoff and "911" not in handoff  # people call 911 first
     # once the handoff line is spoken, we ask Twilio to tell us when it finished playing
     done = run(call.on_openai({"type": "response.done", "response": {"status": "completed"}}))
     assert done == [("twilio", {"event": "mark", "streamSid": "MZ1", "mark": {"name": END_MARK}})]
@@ -162,6 +163,24 @@ def test_caller_saying_im_hurt_forces_escalation_in_code() -> None:
     assert run(call.on_twilio({"event": "mark", "mark": {"name": END_MARK}})) == [
         ("end", {"transfer": True})
     ]
+
+
+def test_only_danger_right_now_mentions_911() -> None:
+    for words, reason in [
+        ("My passenger is bleeding", "emergency"),
+        ("I'm still at the scene on the 401", "at_scene"),
+    ]:
+        call = make_call()
+        out = run(
+            call.on_openai(
+                {
+                    "type": "conversation.item.input_audio_transcription.completed",
+                    "transcript": words,
+                }
+            )
+        )
+        assert call.escalation_reason == reason
+        assert "call 911" in out[2][1]["response"]["instructions"]
 
 
 def test_nobody_hurt_does_not_escalate() -> None:

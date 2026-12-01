@@ -46,12 +46,15 @@ WRAP_UP_INSTRUCTIONS = (
 
 ESCALATION_REASONS = [
     "caller_request",
+    "emergency",
     "injury",
     "at_scene",
     "distress",
     "misunderstanding",
     "out_of_scope",
 ]
+# Danger while the caller is on the phone: the only cases where we mention 911.
+EMERGENCY_REASONS = ("emergency", "at_scene")
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -96,8 +99,10 @@ TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "name": "escalate_to_human",
-        "description": "Hand the call to a person. Use for injuries, a caller at the scene, "
-        "requests for a human, distress, repeated misunderstanding or out-of-scope requests.",
+        "description": "Hand the call to a person. Use 'emergency' for danger right now "
+        "(bleeding, unconscious, trapped, fire), 'at_scene' if they're still at the scene, "
+        "'injury' for any other injury; also for requests for a human, distress, repeated "
+        "misunderstanding or out-of-scope requests.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -331,15 +336,18 @@ class VoiceCall:
         ]
 
     def _handoff_line(self, reason: str) -> str:
-        line = "In the caller's language, in one or two short sentences: " + (
-            "you are connecting them to a person now. "
+        line = "In the caller's language, in one or two short sentences: "
+        if reason in EMERGENCY_REASONS:
+            # Danger while on the phone with us: 911 first, then we follow up.
+            line += "if anyone needs urgent help or is in danger, please hang up and call 911. "
+        elif reason == "injury":
+            # People call 911 before their insurer; an injury claim needs a specialist.
+            line += "say you're sorry they were hurt; injury claims are handled by a specialist. "
+        line += (
+            "Then say you are connecting them to a person now. "
             if self.tools.can_transfer
-            else "a claims representative will call them back very shortly. "
+            else "Then say a claims representative will call them back very shortly. "
         )
-        if reason in ("injury", "at_scene"):
-            line += (
-                "If anyone needs urgent medical help or is in danger, they should call 911 now. "
-            )
         return line + "Do not ask any more questions and do not call any tool."
 
     async def _response_done(self, response: dict[str, Any]) -> list[Out]:
