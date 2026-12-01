@@ -148,6 +148,7 @@
 - New public landing page at `/` (the old `/` → `/claims` redirect is gone): hero with an in-house SVG illustration (call → AI draft → adjuster decides), real eval numbers, how it works, guardrails.
 - App shell: sticky top bar on desktop, bottom tab bar on phones; split-screen login; claim queue as a table on desktop and cards on phones, with status tabs; skeleton loading states; ClaimPilot logo + `icon.svg` favicon; viewport theme colour.
 - No API or behaviour changes. Lint, typecheck, 13 unit tests, format check and production build pass.
+- 2026-12-01 follow-up: the landing page is just the navbar and hero, with the user's insurance artwork (`public/hero.jpg`, also on the login page). The whole UI is restyled to match it: sky-blue gradient background with waves and dots (`Backdrop`), frosted-glass cards, cyan→blue gradient buttons and pills, icon tiles, a floating glass tab bar on phones, and a claim progress tracker (Reported → AI draft → Human review → Approved) on the review screen.
 
 ### 2026-11-30: Phase 10 complete
 - Done-when met: a call to the Twilio number is answered by the AI (AI + recording disclosure, English/French choice), the caller is verified by a text-message code, the claim is collected with one-answer confirmations and one read-back, a real claim number is given, and the claim appears in the dashboard as Voice, analyzed and linked to the caller's policy (CP-10012).

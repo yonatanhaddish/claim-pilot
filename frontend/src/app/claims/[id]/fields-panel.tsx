@@ -276,7 +276,7 @@ export function FieldsPanel({
       )}
 
       {fields && fields.missing_information.length > 0 && !editing && (
-        <div className="mt-3 rounded-xl bg-slate-50 p-3">
+        <div className="mt-4 rounded-2xl bg-gradient-to-r from-amber-50/90 to-orange-50/70 p-4 ring-1 ring-white">
           <h3 className="text-xs font-semibold uppercase text-slate-600">Missing information</h3>
           <ul className="mt-1 list-disc pl-5 text-sm">
             {fields.missing_information.map((m) => (

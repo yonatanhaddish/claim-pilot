@@ -7,14 +7,30 @@
  */
 import { useEffect, useState } from "react";
 
+import { AlertIcon, ClockIcon, CoinIcon, ShieldIcon } from "@/components/icons";
 import { api, type Metrics } from "@/lib/api";
 import { STATUS_LABELS, formatUsd, humanize } from "@/lib/format";
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({
+  label,
+  value,
+  hint,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  icon: typeof ClockIcon;
+}) {
   return (
-    <div className="card">
-      <dt className="text-sm text-slate-600">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+    <div className="card flex flex-col">
+      <span className="icon-tile h-10 w-10">
+        <Icon className="h-5 w-5" />
+      </span>
+      <dt className="mt-4 text-sm text-slate-600">{label}</dt>
+      <dd className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+        {value}
+      </dd>
       {hint && <dd className="mt-1 text-xs text-slate-500">{hint}</dd>}
     </div>
   );
@@ -53,21 +69,25 @@ export function MetricsView() {
 
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
+          icon={ClockIcon}
           label="Avg latency per claim"
           value={seconds(m.avg_latency_ms)}
           hint={`p50 ${seconds(m.p50_latency_ms)} · p95 ${seconds(m.p95_latency_ms)}`}
         />
         <Stat
+          icon={CoinIcon}
           label="Avg cost per claim"
           value={formatUsd(m.avg_cost_usd)}
           hint={`${formatUsd(m.total_cost_usd)} total · ${m.avg_tokens_per_claim.toLocaleString()} tokens/claim`}
         />
         <Stat
+          icon={AlertIcon}
           label="Manual-review rate"
           value={`${(m.manual_review_rate * 100).toFixed(1)}%`}
           hint={`of ${m.analysis_runs} analysis run${m.analysis_runs === 1 ? "" : "s"}`}
         />
         <Stat
+          icon={ShieldIcon}
           label="Eval field accuracy"
           value="98–99%"
           hint="25-case eval set, run in CI (evals/results)"
@@ -93,7 +113,7 @@ export function MetricsView() {
           By step, model and prompt version
         </h2>
         <table className="mt-2 w-full text-left text-sm">
-          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+          <thead className="border-y border-white bg-white/50 text-xs text-slate-500 uppercase">
             <tr>
               <th scope="col" className="px-4 py-2">
                 Step
@@ -118,7 +138,7 @@ export function MetricsView() {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 tabular-nums">
+          <tbody className="divide-y divide-white/80 tabular-nums">
             {m.by_step.map((s) => (
               <tr key={`${s.step}-${s.model}-${s.prompt_version}`}>
                 <td className="px-4 py-2">{humanize(s.step)}</td>

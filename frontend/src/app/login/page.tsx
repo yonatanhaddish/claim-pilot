@@ -10,9 +10,9 @@ import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <main className="grid flex-1 bg-white lg:grid-cols-2">
+    <main className="grid flex-1 lg:grid-cols-2">
       {/* brand panel (large screens) */}
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-brand-50 via-white to-indigo-50 lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <div className="relative m-4 hidden overflow-hidden rounded-[2rem] border border-white/80 bg-gradient-to-br from-white/70 via-sky-50/60 to-brand-100/60 shadow-[0_10px_40px_-12px_rgb(14_116_144/0.2)] backdrop-blur-xl lg:flex lg:flex-col lg:justify-between lg:p-12">
         <Link href="/" aria-label="ClaimPilot AI home">
           <Logo />
         </Link>
@@ -38,7 +38,7 @@ export default function LoginPage() {
           Home
         </Link>
         <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-sm">
+          <div className="card w-full max-w-md p-6 sm:p-8">
             <Logo className="lg:hidden" />
             <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 lg:mt-0">
               Welcome back

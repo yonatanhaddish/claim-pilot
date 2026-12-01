@@ -10,12 +10,7 @@ import { Logo } from "@/components/logo";
 
 export default function LandingPage() {
   return (
-    <div className="relative flex min-h-dvh flex-1 flex-col overflow-hidden bg-white">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-0 bg-gradient-to-b from-brand-50 via-white to-white"
-      />
-
+    <div className="relative flex min-h-dvh flex-1 flex-col overflow-hidden">
       <header className="relative z-10">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <Link href="/" aria-label="ClaimPilot AI home">

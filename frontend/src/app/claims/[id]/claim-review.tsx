@@ -16,7 +16,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useMe } from "@/components/auth-provider";
 import { StatusBadge } from "@/components/badges";
-import { AlertIcon, ArrowLeftIcon } from "@/components/icons";
+import { ClaimProgress } from "@/components/claim-progress";
+import { AlertIcon, ArrowLeftIcon, DocumentIcon, PhoneIcon } from "@/components/icons";
 import { api, type ClaimDetail, type ClaimExtraction, type FieldName } from "@/lib/api";
 import { findQuote, type Span } from "@/lib/evidence";
 import { ADJUSTER_EVIDENCE, FIELD_ORDER, formatDateTime, formatUsd } from "@/lib/format";
@@ -126,37 +127,49 @@ export function ClaimReview() {
         <ArrowLeftIcon className="h-4 w-4" />
         Claim queue
       </Link>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              {claim.claim_number}
-            </h1>
-            <StatusBadge status={claim.status} />
+      <section className="card space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <span className="icon-tile h-14 w-14">
+              {claim.channel === "voice" ? (
+                <PhoneIcon className="h-6 w-6" />
+              ) : (
+                <DocumentIcon className="h-6 w-6" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                  {claim.claim_number}
+                </h1>
+                <StatusBadge status={claim.status} />
+              </div>
+              <p className="mt-1 text-sm text-slate-500 capitalize">
+                {claim.channel} · created {formatDateTime(claim.created_at)}
+              </p>
+            </div>
           </div>
-          <p className="mt-1 text-sm text-slate-500 capitalize">
-            {claim.channel} · created {formatDateTime(claim.created_at)}
-          </p>
+          {claim.status !== "approved" && (
+            <button
+              type="button"
+              onClick={analyze}
+              disabled={analyzing}
+              className="btn-secondary self-start sm:self-auto"
+            >
+              {analyzing
+                ? "Analyzing… (10-20 s)"
+                : claim.status === "new"
+                  ? "Run AI analysis"
+                  : "Re-run AI analysis"}
+            </button>
+          )}
         </div>
-        {claim.status !== "approved" && (
-          <button
-            type="button"
-            onClick={analyze}
-            disabled={analyzing}
-            className="btn-secondary self-start sm:self-auto"
-          >
-            {analyzing
-              ? "Analyzing… (10-20 s)"
-              : claim.status === "new"
-                ? "Run AI analysis"
-                : "Re-run AI analysis"}
-          </button>
-        )}
-      </div>
+        <ClaimProgress status={claim.status} />
+      </section>
 
       <div
         role="note"
-        className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950"
+        className="flex gap-3 rounded-3xl border border-white/80 bg-gradient-to-r from-amber-50/90 to-orange-50/80 px-4 py-3.5 text-sm font-medium text-amber-950 shadow-sm backdrop-blur"
       >
         <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
         <p>
@@ -208,7 +221,7 @@ export function ClaimReview() {
                 : "Highlighted text is the evidence for an extracted field. Click it to see which one."}
             </p>
             {showMasked ? (
-              <div className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 font-mono text-sm leading-7">
+              <div className="max-h-[32rem] overflow-y-auto rounded-2xl bg-white/70 p-4 font-mono text-sm leading-7 whitespace-pre-wrap ring-1 ring-slate-100">
                 {claim.masked_text}
               </div>
             ) : (

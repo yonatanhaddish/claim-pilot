@@ -17,6 +17,15 @@ import { STATUS_LABELS, formatDateTime, humanize } from "@/lib/format";
 
 const STATUSES = Object.keys(STATUS_LABELS) as ClaimStatus[];
 
+function ChannelTile({ channel, size = "h-11 w-11" }: { channel: string; size?: string }) {
+  const Icon = channel === "voice" ? PhoneIcon : DocumentIcon;
+  return (
+    <span className={`icon-tile ${size}`}>
+      <Icon className="h-5 w-5" />
+    </span>
+  );
+}
+
 function ChannelLabel({ channel }: { channel: string }) {
   const Icon = channel === "voice" ? PhoneIcon : DocumentIcon;
   return (
@@ -58,10 +67,10 @@ function FilterTabs({ status }: { status?: ClaimStatus }) {
                 href={tab.value ? `/claims?status=${tab.value}` : "/claims"}
                 replace
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`inline-flex rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-all ${
                   active
-                    ? "bg-slate-900 text-white"
-                    : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                    ? "bg-gradient-to-r from-brand-600 to-brand-800 text-white shadow-md shadow-brand-700/25"
+                    : "border border-white bg-white/70 text-slate-600 shadow-xs backdrop-blur hover:bg-white"
                 }`}
               >
                 {tab.label}
@@ -77,7 +86,7 @@ function FilterTabs({ status }: { status?: ClaimStatus }) {
 function EmptyState({ status }: { status?: ClaimStatus }) {
   return (
     <div className="card flex flex-col items-center py-12 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+      <span className="icon-tile h-14 w-14">
         <InboxIcon className="h-6 w-6" />
       </span>
       <p className="mt-3 font-semibold text-slate-900">
@@ -123,7 +132,7 @@ export function ClaimsQueue() {
           <p className="mt-1 text-sm text-slate-600">AI drafts waiting for a human decision.</p>
         </div>
         {claims && (
-          <span className="rounded-full bg-white px-3 py-1 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
+          <span className="rounded-full border border-white bg-white/70 px-3 py-1 text-sm font-medium text-slate-600 shadow-xs backdrop-blur">
             {claims.length} claim{claims.length === 1 ? "" : "s"}
           </span>
         )}
@@ -141,7 +150,7 @@ export function ClaimsQueue() {
         <div className="space-y-3" aria-busy="true">
           <p className="sr-only">Loading claims…</p>
           {[0, 1, 2].map((i) => (
-            <div key={i} className="card h-16 animate-pulse bg-slate-100/60" />
+            <div key={i} className="card h-20 animate-pulse" />
           ))}
         </div>
       )}
@@ -156,8 +165,9 @@ export function ClaimsQueue() {
               <li key={c.id}>
                 <Link
                   href={`/claims/${c.id}`}
-                  className="card flex items-center gap-3 transition-shadow hover:shadow-md"
+                  className="card flex items-center gap-3 p-4 transition-all hover:-translate-y-0.5 hover:bg-white/85 sm:p-4"
                 >
+                  <ChannelTile channel={c.channel} />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-900">{c.claim_number}</span>
@@ -178,7 +188,7 @@ export function ClaimsQueue() {
           {/* desktop: table */}
           <div className="card hidden overflow-hidden p-0 sm:p-0 md:block">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+              <thead className="border-b border-white bg-white/50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
                 <tr>
                   <th scope="col" className="px-5 py-3">
                     Claim
@@ -200,16 +210,19 @@ export function ClaimsQueue() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/80">
                 {claims.map((c) => (
-                  <tr key={c.id} className="group transition-colors hover:bg-brand-50/40">
+                  <tr key={c.id} className="group transition-colors hover:bg-white/70">
                     <td className="px-5 py-3.5 font-semibold">
-                      <Link
-                        href={`/claims/${c.id}`}
-                        className="text-slate-900 group-hover:text-brand-700"
-                      >
-                        {c.claim_number}
-                      </Link>
+                      <span className="flex items-center gap-3">
+                        <ChannelTile channel={c.channel} size="h-9 w-9" />
+                        <Link
+                          href={`/claims/${c.id}`}
+                          className="text-slate-900 group-hover:text-brand-700"
+                        >
+                          {c.claim_number}
+                        </Link>
+                      </span>
                     </td>
                     <td className="px-5 py-3.5">
                       <ChannelLabel channel={c.channel} />
