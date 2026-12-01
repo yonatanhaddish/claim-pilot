@@ -71,23 +71,3 @@
   background-image: radial-gradient(rgb(14 116 144 / 0.22) 1.2px, transparent 1.2px);
   background-size: 18px 18px;
 }
-
-/* Slowly moving gradient on text (landing headline). Still for reduced-motion users. */
-@keyframes shimmer {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-@utility shimmer-text {
-  background-size: 200% 100%;
-  animation: shimmer 6s ease-in-out infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}

@@ -29,9 +29,9 @@ export default function LandingPage() {
       <main className="relative z-10 flex flex-1 items-center">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:py-16">
           <div>
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-800 sm:text-5xl lg:text-[3.6rem] lg:leading-[1.05]">
-              Faster first notice of loss.
-              <span className="shimmer-text mt-1 block bg-gradient-to-r from-brand-500 via-sky-500 to-indigo-500 bg-clip-text pb-1 text-transparent drop-shadow-[0_2px_12px_rgb(14_165_233/0.35)]">
+            <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
+              Faster first notice of loss.{" "}
+              <span className="bg-gradient-to-r from-brand-900 to-indigo-900 bg-clip-text text-transparent">
                 People still decide.
               </span>
             </h1>
