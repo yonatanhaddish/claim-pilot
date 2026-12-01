@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { HeroIllustration } from "@/components/hero-illustration";
+import { HeroImage } from "@/components/hero-image";
 import { ArrowLeftIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { ServerStatus } from "@/components/server-status";
@@ -16,7 +16,7 @@ export default function LoginPage() {
         <Link href="/" aria-label="ClaimPilot AI home">
           <Logo />
         </Link>
-        <HeroIllustration className="mx-auto w-full max-w-lg" />
+        <HeroImage className="mx-auto w-full max-w-md" />
         <div>
           <p className="text-2xl font-semibold tracking-tight text-slate-900">
             The AI drafts. You decide.

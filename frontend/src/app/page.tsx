@@ -4,7 +4,7 @@
  */
 import Link from "next/link";
 
-import { HeroIllustration } from "@/components/hero-illustration";
+import { HeroImage } from "@/components/hero-image";
 import { LandingCta } from "@/components/landing-cta";
 import { Logo } from "@/components/logo";
 
@@ -46,7 +46,7 @@ export default function LandingPage() {
               Portfolio demo · synthetic data only · not a real insurer
             </p>
           </div>
-          <HeroIllustration className="mx-auto w-full max-w-xl" />
+          <HeroImage priority className="mx-auto w-full max-w-xl" />
         </div>
       </main>
     </div>
