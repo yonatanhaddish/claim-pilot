@@ -19,8 +19,8 @@ export function HeroImage({
       width={877}
       height={877}
       priority={priority}
-      sizes="(min-width: 1024px) 36rem, 90vw"
-      className={`rounded-3xl shadow-xl ${className}`}
+      sizes="(min-width: 1024px) and (orientation: landscape) 50vw, 100vw"
+      className={className}
     />
   );
 }

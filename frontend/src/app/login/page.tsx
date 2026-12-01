@@ -16,7 +16,7 @@ export default function LoginPage() {
         <Link href="/" aria-label="ClaimPilot AI home">
           <Logo />
         </Link>
-        <HeroImage className="mx-auto w-full max-w-md shadow-brand-900/10" />
+        <HeroImage className="mx-auto w-full max-w-md shadow-xl shadow-brand-900/10" />
         <div>
           <p className="text-2xl font-semibold tracking-tight text-slate-900">
             The AI drafts. You decide.
