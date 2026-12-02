@@ -40,13 +40,6 @@ export const ChartIcon = (p: IconProps) => (
   </Icon>
 );
 
-export const LogoutIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
-    <path d="M10 17l-5-5 5-5M5 12h11" />
-  </Icon>
-);
-
 export const PhoneIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />

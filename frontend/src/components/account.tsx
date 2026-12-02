@@ -11,7 +11,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useAuth, useMe } from "./auth-provider";
 import { displayName } from "@/lib/format";
 
-import { ChevronDownIcon, LogoutIcon } from "./icons";
+import { ChevronDownIcon } from "./icons";
 
 function Avatar({ name, size = "h-10 w-10" }: { name: string; size?: string }) {
   return (
@@ -59,7 +59,6 @@ function SignOutButton() {
   const { signOut } = useAuth();
   return (
     <button type="button" onClick={signOut} className="btn-secondary w-full">
-      <LogoutIcon className="h-4 w-4" />
       Sign out
     </button>
   );
