@@ -4,7 +4,11 @@
 
 Portfolio project. **Synthetic data only**; not affiliated with any insurer.
 
-**Live demo:** https://claim-pilot-topaz.vercel.app · demo video: *coming soon*
+**Live demo:** https://claim-pilot-topaz.vercel.app · **[90-second walkthrough (MP4)](docs/media/claimpilot-walkthrough.mp4)**
+
+![ClaimPilot walkthrough: a phone call becomes an AI-drafted claim with evidence highlights](docs/media/walkthrough.gif)
+
+<sub>Silent walkthrough. The phone call is an animation of the real call flow; the dashboard is the real app with synthetic demo data.</sub>
 
 | Evaluation (25 labelled synthetic claims, real model) | Result |
 |---|---|
@@ -149,5 +153,5 @@ More: [backend/scripts.md](backend/scripts.md) · [docs/deployment.md](docs/depl
 
 - [Architecture](docs/architecture.md) and [decision records](docs/adr/README.md): why each design choice was made
 - [Evaluation report](evals/results/latest.md) and [how evals work](evals/README.md)
-- [Demo script](docs/demo-script.md): a 3-minute walkthrough of every feature
+- [Demo script](docs/demo-script.md): a 3-minute walkthrough of every feature · [demo video tools](tools/demo-video/README.md)
 - [Deployment](docs/deployment.md) · [Voice setup](docs/voice.md) · [Build plan](docs/build-plan.md) · [Progress log](docs/progress.md)

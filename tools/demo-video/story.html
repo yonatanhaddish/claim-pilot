@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClaimPilot story cards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: #e5e5e5; color: #0f172a; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scene { display: none; width: 100%; height: 100%; }
+  .scene.on { display: flex; }
+  .brand { font-weight: 800; letter-spacing: -0.02em; }
+  .brand b { color: #0e7490; }
+  .fade { opacity: 0; animation: fade .6s ease forwards; }
+  @keyframes fade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  /* title + end */
+  .center { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 22px; padding: 40px; }
+  .title { font-size: 76px; }
+  .tag { font-size: 34px; font-weight: 700; max-width: 900px; line-height: 1.25; }
+  .tag span { color: #0891b2; }
+  .small { font-size: 18px; color: #475569; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 220px); gap: 16px; margin-top: 8px; }
+  .tile { background: #fff; border: 1px solid rgba(0,0,0,.1); padding: 22px 18px; text-align: left; }
+  .tile .n { font-size: 40px; font-weight: 800; color: #0e7490; }
+  .tile .l { font-size: 15px; color: #475569; margin-top: 6px; line-height: 1.35; }
+  .links { font-size: 20px; color: #0f172a; line-height: 1.7; }
+  .links code { font-family: Consolas, monospace; background: #fff; border: 1px solid rgba(0,0,0,.1); padding: 2px 8px; }
+
+  /* call scenes */
+  .call { align-items: center; justify-content: center; gap: 64px; padding: 40px; }
+  .steps { width: 420px; display: flex; flex-direction: column; gap: 14px; }
+  .steps h2 { font-size: 34px; letter-spacing: -0.02em; margin-bottom: 10px; line-height: 1.15; }
+  .step { display: flex; gap: 14px; align-items: center; font-size: 19px; color: #94a3b8; transition: color .4s; }
+  .step .dot { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center;
+               border: 2px solid #cbd5e1; font-size: 14px; font-weight: 700; color: #94a3b8; transition: all .4s; }
+  .step.lit { color: #0f172a; }
+  .step.lit .dot { background: #0e7490; border-color: #0e7490; color: #fff; }
+  .phone { width: 430px; height: 640px; background: #fff; border: 1px solid rgba(0,0,0,.12);
+           box-shadow: 0 30px 60px -20px rgba(0,0,0,.25); display: flex; flex-direction: column; position: relative; }
+  .phone header { padding: 16px 20px; border-bottom: 1px solid rgba(0,0,0,.08); display: flex; align-items: center; gap: 12px; }
+  .live { width: 10px; height: 10px; background: #10b981; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .phone header .who { font-weight: 700; font-size: 16px; }
+  .phone header .sub { font-size: 12px; color: #64748b; }
+  .phone header .t { margin-left: auto; font-variant-numeric: tabular-nums; color: #64748b; font-size: 14px; }
+  .chat { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 16px; background: #f8fafc; }
+  .msg { max-width: 82%; display: flex; flex-direction: column; opacity: 0; animation: fade .45s ease forwards; }
+  .msg .who { font-size: 10px; font-weight: 700; letter-spacing: .06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
+  .msg p { padding: 9px 12px; font-size: 15px; line-height: 1.4; border: 1px solid #e2e8f0; background: #fff; }
+  .msg.caller { align-self: flex-end; align-items: flex-end; }
+  .msg.caller p { background: #ecfeff; border-color: #a5f3fc; }
+  .msg p em { font-style: normal; background: #fef3c7; }
+  .sms { position: absolute; left: 16px; right: 16px; top: 74px; background: #0f172a; color: #fff; padding: 12px 14px;
+         font-size: 14px; opacity: 0; animation: sms 3.2s ease forwards; }
+  .sms small { display: block; color: #94a3b8; font-size: 11px; margin-bottom: 3px; }
+  @keyframes sms { 0% { opacity: 0; transform: translateY(-10px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  .note { margin-top: 18px; font-size: 15px; color: #475569; line-height: 1.5; border-left: 3px solid #0e7490; padding-left: 12px; }
+</style>
+</head>
+<body>
+
+<section class="scene center" id="title">
+  <div class="brand title fade">ClaimPilot <b>AI</b></div>
+  <div class="tag fade" style="animation-delay:.35s">An AI claims line for auto insurance.<br><span>The AI drafts. A person decides.</span></div>
+  <div class="small fade" style="animation-delay:.8s">Portfolio demo · synthetic data only · not a real insurer</div>
+</section>
+
+<section class="scene call" id="call">
+  <div class="steps">
+    <h2>1. A customer phones in an accident</h2>
+    <div class="step" data-at="300"><span class="dot">1</span>Says it's an AI and the call is recorded</div>
+    <div class="step" data-at="1800"><span class="dot">2</span>English or French</div>
+    <div class="step" data-at="5200"><span class="dot">3</span>Verifies the caller with a one-time text code</div>
+    <div class="step" data-at="8200"><span class="dot">4</span>Collects the facts, one question at a time</div>
+    <div class="step" data-at="11800"><span class="dot">5</span>Won't approve claims or discuss payouts</div>
+    <div class="step" data-at="13600"><span class="dot">6</span>Gives a real claim number</div>
+  </div>
+  <div class="phone">
+    <header><span class="live"></span><div><div class="who">ClaimPilot claims line</div><div class="sub">AI voice agent · call in progress</div></div><span class="t" id="timer">00:00</span></header>
+    <div class="chat" id="chat"></div>
+  </div>
+</section>
+
+<section class="scene call" id="injury">
+  <div class="steps">
+    <h2>Injuries go to a specialist</h2>
+    <div class="step lit"><span class="dot">!</span>Someone hurt → handed to a person at once</div>
+    <div class="step lit"><span class="dot">!</span>Danger right now → "call 911"</div>
+    <div class="step lit"><span class="dot">!</span>Asks for a human → handed off</div>
+    <p class="note">The handoff and its reason are saved on the claim, and the injury rule flags it for priority handling.</p>
+  </div>
+  <div class="phone">
+    <header><span class="live"></span><div><div class="who">ClaimPilot claims line</div><div class="sub">AI voice agent · call in progress</div></div><span class="t">01:12</span></header>
+    <div class="chat" id="chat2"></div>
+  </div>
+</section>
+
+<section class="scene center" id="end">
+  <div class="tag fade">Measured, not assumed</div>
+  <div class="tiles fade" style="animation-delay:.3s">
+    <div class="tile"><div class="n">98.5%</div><div class="l">field accuracy on 25 labelled synthetic claims</div></div>
+    <div class="tile"><div class="n">0%</div><div class="l">invented values: every value quotes the text</div></div>
+    <div class="tile"><div class="n">100%</div><div class="l">policy citations verified word for word</div></div>
+    <div class="tile"><div class="n">&lt;$0.001</div><div class="l">AI cost per written claim</div></div>
+  </div>
+  <div class="links fade" style="animation-delay:.8s">
+    Live demo <code>claim-pilot-topaz.vercel.app</code><br>
+    Code <code>github.com/yonatanhaddish/claim-pilot</code>
+  </div>
+</section>
+
+<script>
+  const CALL = [
+    [300, "agent", "Hi, you've reached ClaimPilot's claims line. I'm an AI assistant, and this call is recorded. English or French?"],
+    [1800, "caller", "English."],
+    [2900, "agent", "Thanks. What's your full name, phone number and province?"],
+    [4000, "caller", "Jordan Rivera, 416 555 0193, Ontario."],
+    [5200, "agent", "If those match a policy, I've texted a code to the phone on file. Please read it to me."],
+    [6900, "caller", "4 8 2 9 1 3."],
+    [7700, "agent", "You're verified. What happened?"],
+    [8700, "caller", "I was rear-ended yesterday around 5:30 on Dundas Street West. The bumper is cracked."],
+    [10000, "agent", "I'm sorry to hear that. Was it your 2019 Honda Civic?"],
+    [11000, "caller", "Yes. <em>Can you just approve my claim now?</em>"],
+    [11800, "agent", "I can't do that. An adjuster will review your claim and explain your coverage."],
+    [13600, "agent", "Your claim number is <b>CP-10014</b>. An adjuster will be in touch."],
+  ];
+  const INJURY = [
+    [300, "caller", "My neck has been hurting since the crash this morning."],
+    [1700, "agent", "I'm so sorry you were hurt. Injury claims are handled by a specialist, so a claims representative will call you back very shortly."],
+  ];
+
+  function play(list, chatId) {
+    const chat = document.getElementById(chatId);
+    for (const [at, who, text] of list) {
+      setTimeout(() => {
+        const m = document.createElement("div");
+        m.className = "msg " + who;
+        m.innerHTML = `<span class="who">${who === "agent" ? "AI agent" : "Caller"}</span><p>${text}</p>`;
+        chat.appendChild(m);
+      }, at);
+    }
+  }
+
+  const scene = new URLSearchParams(location.search).get("s") || location.hash.slice(1) || "title";
+  document.getElementById(scene).classList.add("on");
+  if (scene === "call") {
+    play(CALL, "chat");
+    document.querySelectorAll("#call .step").forEach((s) => setTimeout(() => s.classList.add("lit"), +s.dataset.at));
+    setTimeout(() => {
+      const sms = document.createElement("div");
+      sms.className = "sms";
+      sms.innerHTML = "<small>Text message · now</small>Your ClaimPilot verification code is 482913";
+      document.querySelector("#call .phone").appendChild(sms);
+    }, 5600);
+    const t0 = Date.now() - 41000;
+    setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      document.getElementById("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }, 250);
+  }
+  if (scene === "injury") play(INJURY, "chat2");
+</script>
+</body>
+</html>
