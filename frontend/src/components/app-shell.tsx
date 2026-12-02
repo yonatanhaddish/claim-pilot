@@ -2,7 +2,7 @@
 
 /**
  * The frame around every signed-in page.
- *   large screens (≥1024 px)  fixed left sidebar: logo and navigation at the top; "New claim",
+ *   large screens (≥1024 px)  fixed left sidebar: logo, "New claim", navigation,
  *                             and who's signed in with "Sign out" at the bottom
  *   phones and tablets        slim top bar (account menu on the right) + a bottom tab bar
  */
@@ -46,6 +46,13 @@ function Sidebar() {
         </Link>
       </div>
 
+      <div className="px-4 pt-5">
+        <Link href="/claims/new" className="btn-primary w-full">
+          <PlusIcon className="h-4 w-4" />
+          New claim
+        </Link>
+      </div>
+
       <nav aria-label="Main" className="mt-6 flex-1 px-4">
         <p className="px-3 text-xs font-semibold tracking-wide text-slate-400 uppercase">Menu</p>
         <ul className="mt-2 space-y-1">
@@ -72,13 +79,6 @@ function Sidebar() {
             })}
         </ul>
       </nav>
-
-      <div className="px-4 pb-4">
-        <Link href="/claims/new" className="btn-primary w-full">
-          <PlusIcon className="h-4 w-4" />
-          New claim
-        </Link>
-      </div>
 
       <div className="border-t border-black/10 p-4">
         <AccountCard />
