@@ -62,7 +62,7 @@ export function NewClaimForm() {
   }
 
   return (
-    <section aria-labelledby="new-heading" className="mx-auto max-w-3xl space-y-5">
+    <section aria-labelledby="new-heading" className="max-w-4xl space-y-5">
       <PageHeader
         id="new-heading"
         title="New claim"

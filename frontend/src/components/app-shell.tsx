@@ -146,7 +146,7 @@ export function AppShell({
       <div className="flex min-h-dvh flex-1 flex-col lg:pl-64">
         <Sidebar />
         <TopBar />
-        <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-8 lg:px-10 lg:pt-10 lg:pb-12">
+        <main className="w-full max-w-[96rem] min-w-0 flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-8 lg:px-10 lg:pt-10 lg:pb-12">
           {supervisorOnly ? <RequireAuth supervisorOnly>{children}</RequireAuth> : children}
         </main>
         <BottomTabs />
