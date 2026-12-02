@@ -155,6 +155,7 @@
 - The signed-in dashboard now matches the landing page: flat light-grey (`#e5e5e5`) page, white panels with thin borders, square corners, solid cyan accents. Glass cards, glows, gradients and the wave/dot `Backdrop` are gone (`backdrop.tsx` deleted).
 - Layout: fixed **left sidebar** from 1024 px (logo, "New claim", Claims/Metrics, the signed-in user + sign out); below that a slim top bar + a flat bottom tab bar. New shared `PageHeader` component (title, description, actions).
 - Restyled: status/flag badges (flat, bordered), underline status tabs, tables, review panels, alerts, progress tracker, metrics status tiles, login brand panel. No behaviour changes.
+- Follow-up: account area redone (`components/account.tsx`). Sidebar: avatar, readable name (`displayName()` in `lib/format.ts`, tested), full email, role badge (hidden when the name already says the role) and a full-width "Sign out" button. Phones/tablets: the avatar in the top bar opens a small account panel (closes on outside click or Escape). Queue table: claim numbers and dates no longer wrap; the Channel and Review columns show from 1280 px (the icon names the channel for screen readers otherwise).
 - Checked: lint, `tsc`, 13 tests, build; headless-Chrome screenshots of queue/review/new/metrics at 390-1920 px wide with a fake session and mocked API (synthetic data, no real services): no horizontal overflow, no errors.
 
 ### 2026-12-01: Phase 11 parts 1-2 (README + ADRs)

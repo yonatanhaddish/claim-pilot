@@ -18,11 +18,21 @@ import { STATUS_LABELS, formatDateTime, humanize } from "@/lib/format";
 
 const STATUSES = Object.keys(STATUS_LABELS) as ClaimStatus[];
 
-function ChannelTile({ channel, size = "h-11 w-11" }: { channel: string; size?: string }) {
+/** In the table, `srLabel` names the channel for screen readers while the Channel column is hidden. */
+function ChannelTile({
+  channel,
+  size = "h-11 w-11",
+  srLabel = false,
+}: {
+  channel: string;
+  size?: string;
+  srLabel?: boolean;
+}) {
   const Icon = channel === "voice" ? PhoneIcon : DocumentIcon;
   return (
-    <span className={`icon-tile ${size}`}>
+    <span className={`icon-tile ${size}`} title={humanize(channel)}>
       <Icon className="h-5 w-5" />
+      {srLabel && <span className="sr-only xl:hidden">{humanize(channel)} claim</span>}
     </span>
   );
 }
@@ -189,14 +199,14 @@ export function ClaimsQueue() {
           </ul>
 
           {/* desktop: table */}
-          <div className="card hidden overflow-hidden p-0 sm:p-0 md:block">
+          <div className="card hidden overflow-x-auto p-0 sm:p-0 md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-black/10 bg-slate-50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
                 <tr>
                   <th scope="col" className="px-5 py-3">
                     Claim
                   </th>
-                  <th scope="col" className="px-5 py-3">
+                  <th scope="col" className="hidden px-5 py-3 xl:table-cell">
                     Channel
                   </th>
                   <th scope="col" className="px-5 py-3">
@@ -208,7 +218,7 @@ export function ClaimsQueue() {
                   <th scope="col" className="px-5 py-3">
                     Created
                   </th>
-                  <th scope="col" className="px-5 py-3">
+                  <th scope="col" className="hidden px-5 py-3 xl:table-cell">
                     <span className="sr-only">Open</span>
                   </th>
                 </tr>
@@ -216,9 +226,9 @@ export function ClaimsQueue() {
               <tbody className="divide-y divide-slate-100">
                 {claims.map((c) => (
                   <tr key={c.id} className="group transition-colors hover:bg-slate-50">
-                    <td className="px-5 py-3.5 font-semibold">
+                    <td className="px-5 py-3.5 font-semibold whitespace-nowrap">
                       <span className="flex items-center gap-3">
-                        <ChannelTile channel={c.channel} size="h-9 w-9" />
+                        <ChannelTile channel={c.channel} size="h-9 w-9" srLabel />
                         <Link
                           href={`/claims/${c.id}`}
                           className="text-slate-900 group-hover:text-brand-700"
@@ -227,7 +237,7 @@ export function ClaimsQueue() {
                         </Link>
                       </span>
                     </td>
-                    <td className="px-5 py-3.5">
+                    <td className="hidden px-5 py-3.5 xl:table-cell">
                       <ChannelLabel channel={c.channel} />
                     </td>
                     <td className="px-5 py-3.5">
@@ -236,8 +246,10 @@ export function ClaimsQueue() {
                     <td className="px-5 py-3.5">
                       <Flags claim={c} />
                     </td>
-                    <td className="px-5 py-3.5 text-slate-500">{formatDateTime(c.created_at)}</td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="px-5 py-3.5 whitespace-nowrap text-slate-500">
+                      {formatDateTime(c.created_at)}
+                    </td>
+                    <td className="hidden px-5 py-3.5 text-right whitespace-nowrap xl:table-cell">
                       {/* same target as the claim number: hidden from keyboard/screen readers */}
                       <Link
                         href={`/claims/${c.id}`}

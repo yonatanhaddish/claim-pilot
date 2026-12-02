@@ -162,3 +162,14 @@ export function changedFields(
   }
   return edits;
 }
+
+/** "jordan.rivera@x.com" → "Jordan Rivera"; "supervisor@…" → "Supervisor". */
+export function displayName(email: string | null): string {
+  const local = (email ?? "").split("@")[0];
+  if (!local) return "Signed in";
+  return local
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}

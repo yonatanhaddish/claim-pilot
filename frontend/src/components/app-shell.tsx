@@ -4,13 +4,14 @@
  * The frame around every signed-in page.
  *   large screens (≥1024 px)  fixed left sidebar: logo, "New claim", navigation,
  *                             and who's signed in with "Sign out" at the bottom
- *   phones and tablets        slim top bar + a bottom tab bar (like a native app)
+ *   phones and tablets        slim top bar (account menu on the right) + a bottom tab bar
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { RequireAuth, useAuth, useMe } from "./auth-provider";
-import { ChartIcon, InboxIcon, LogoutIcon, PlusIcon } from "./icons";
+import { AccountCard, AccountMenu } from "./account";
+import { RequireAuth, useMe } from "./auth-provider";
+import { ChartIcon, InboxIcon, PlusIcon } from "./icons";
 import { Logo } from "./logo";
 
 type NavItem = { href: string; label: string; icon: typeof InboxIcon };
@@ -33,38 +34,9 @@ function useIsActive() {
       : pathname.startsWith(href);
 }
 
-/** The signed-in user's initial in a square, e.g. "A" for adjuster@... */
-function Avatar({ email }: { email: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-9 w-9 shrink-0 items-center justify-center bg-brand-700 text-sm font-semibold text-white"
-    >
-      {(email.charAt(0) || "?").toUpperCase()}
-    </span>
-  );
-}
-
-function SignOutButton() {
-  const { signOut } = useAuth();
-  return (
-    <button
-      type="button"
-      onClick={signOut}
-      className="inline-flex h-9 w-9 shrink-0 items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-      title="Sign out"
-    >
-      <LogoutIcon className="h-5 w-5" />
-      <span className="sr-only">Sign out</span>
-    </button>
-  );
-}
-
 function Sidebar() {
-  const me = useMe();
   const nav = useNav();
   const isActive = useIsActive();
-  const email = me.email ?? "";
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-black/10 bg-white lg:flex">
@@ -109,16 +81,7 @@ function Sidebar() {
       </nav>
 
       <div className="border-t border-black/10 p-4">
-        <div className="flex items-center gap-3">
-          <Avatar email={email} />
-          <span className="flex min-w-0 flex-1 flex-col leading-tight">
-            <span className="truncate text-sm font-medium text-slate-900">
-              {email || "Signed in"}
-            </span>
-            <span className="text-xs text-slate-500 capitalize">{me.role}</span>
-          </span>
-          <SignOutButton />
-        </div>
+        <AccountCard />
         <p className="mt-4 text-xs leading-5 text-slate-400">
           Synthetic demo data only. The AI drafts; a human decides.
         </p>
@@ -128,19 +91,13 @@ function Sidebar() {
 }
 
 function TopBar() {
-  const me = useMe();
   return (
     <header className="sticky top-0 z-30 border-b border-black/10 bg-white lg:hidden">
       <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
         <Link href="/claims" aria-label="ClaimPilot AI, claim queue" className="mr-auto">
           <Logo />
         </Link>
-        <span className="hidden text-right leading-tight sm:flex sm:flex-col">
-          <span className="max-w-56 truncate text-sm font-medium text-slate-900">{me.email}</span>
-          <span className="text-xs text-slate-500 capitalize">{me.role}</span>
-        </span>
-        <Avatar email={me.email ?? ""} />
-        <SignOutButton />
+        <AccountMenu />
       </div>
     </header>
   );
@@ -189,7 +146,7 @@ export function AppShell({
       <div className="flex min-h-dvh flex-1 flex-col lg:pl-64">
         <Sidebar />
         <TopBar />
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-8 lg:px-10 lg:pt-10 lg:pb-12">
+        <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-8 lg:px-10 lg:pt-10 lg:pb-12">
           {supervisorOnly ? <RequireAuth supervisorOnly>{children}</RequireAuth> : children}
         </main>
         <BottomTabs />

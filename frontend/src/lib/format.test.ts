@@ -1,5 +1,12 @@
 import type { ClaimExtraction } from "./api";
-import { changedFields, flagLabel, formatValue, fromFormValue, toFormValue } from "./format";
+import {
+  changedFields,
+  displayName,
+  flagLabel,
+  formatValue,
+  fromFormValue,
+  toFormValue,
+} from "./format";
 
 const field = <T>(value: T | null) => ({
   value,
@@ -77,5 +84,18 @@ describe("form round trip", () => {
 
   it("works when the AI produced no extraction at all", () => {
     expect(changedFields(null, { incident_type: "theft" })).toEqual({ incident_type: "theft" });
+  });
+});
+
+describe("displayName", () => {
+  it("turns the part before @ into a readable name", () => {
+    expect(displayName("jordan.rivera@example.com")).toBe("Jordan Rivera");
+    expect(displayName("supervisor@claimpilot.demo")).toBe("Supervisor");
+    expect(displayName("sam_tran-2@x.ca")).toBe("Sam Tran 2");
+  });
+
+  it("falls back when there is no email", () => {
+    expect(displayName(null)).toBe("Signed in");
+    expect(displayName("")).toBe("Signed in");
   });
 });
