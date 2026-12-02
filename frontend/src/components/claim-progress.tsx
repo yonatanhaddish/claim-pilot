@@ -1,6 +1,6 @@
 /**
  * Where a claim is in its life: Reported → AI draft → Human review → Approved.
- * Done steps get a check; the current one a ring (like the hero artwork's tracker).
+ * Done steps get a check; the current one a ring.
  */
 import type { ClaimStatus } from "@/lib/api";
 
@@ -34,10 +34,10 @@ export function ClaimProgress({ status }: { status: ClaimStatus }) {
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-full border-2 ${
                   done
-                    ? "border-brand-600 bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md shadow-brand-700/30"
+                    ? "border-brand-700 bg-brand-700 text-white"
                     : active
-                      ? "border-brand-600 bg-white"
-                      : "border-slate-200 bg-white/70"
+                      ? "border-brand-700 bg-white"
+                      : "border-slate-300 bg-white"
                 }`}
               >
                 {done ? (
@@ -53,7 +53,7 @@ export function ClaimProgress({ status }: { status: ClaimStatus }) {
                   </svg>
                 ) : (
                   <span
-                    className={`h-2.5 w-2.5 rounded-full ${active ? "bg-brand-600" : "bg-slate-200"}`}
+                    className={`h-2.5 w-2.5 rounded-full ${active ? "bg-brand-700" : "bg-slate-300"}`}
                   />
                 )}
               </span>
@@ -72,7 +72,7 @@ export function ClaimProgress({ status }: { status: ClaimStatus }) {
               <span
                 aria-hidden="true"
                 className={`mx-1 mb-5 h-0.5 flex-1 rounded-full sm:mx-2 ${
-                  i < current ? "bg-gradient-to-r from-brand-500 to-brand-700" : "bg-slate-200"
+                  i < current ? "bg-brand-700" : "bg-slate-200"
                 }`}
               />
             )}

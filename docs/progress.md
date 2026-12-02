@@ -151,6 +151,12 @@
 
 ## Log
 
+### 2026-12-02: dashboard UI refactor (user request, before Phase 11 part 3)
+- The signed-in dashboard now matches the landing page: flat light-grey (`#e5e5e5`) page, white panels with thin borders, square corners, solid cyan accents. Glass cards, glows, gradients and the wave/dot `Backdrop` are gone (`backdrop.tsx` deleted).
+- Layout: fixed **left sidebar** from 1024 px (logo, "New claim", Claims/Metrics, the signed-in user + sign out); below that a slim top bar + a flat bottom tab bar. New shared `PageHeader` component (title, description, actions).
+- Restyled: status/flag badges (flat, bordered), underline status tabs, tables, review panels, alerts, progress tracker, metrics status tiles, login brand panel. No behaviour changes.
+- Checked: lint, `tsc`, 13 tests, build; headless-Chrome screenshots of queue/review/new/metrics at 390-1920 px wide with a fake session and mocked API (synthetic data, no real services): no horizontal overflow, no errors.
+
 ### 2026-12-01: Phase 11 parts 1-2 (README + ADRs)
 - 10 ADRs written from the decisions in this log; each states context, decision, alternatives and consequences, with the real numbers (eval results, costs, known gaps).
 - README rewritten for a recruiter: what it does in one paragraph, eval metrics up front, Mermaid diagram, guardrails and how each is enforced, honest limitations. Screenshots of the landing and login pages captured with headless Chrome; the signed-in screens need a login, so there's a TODO marker in the README.

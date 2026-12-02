@@ -203,7 +203,10 @@ export function FieldsPanel({
             />
           </div>
           {error && (
-            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p
+              role="alert"
+              className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            >
               {error}
             </p>
           )}
@@ -222,7 +225,7 @@ export function FieldsPanel({
           </div>
         </form>
       ) : (
-        <dl className="mt-3 divide-y divide-slate-100">
+        <dl className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
           {FIELD_ORDER.map((name) => {
             const f = fields?.[name];
             const value = f?.value ?? null;
@@ -234,7 +237,7 @@ export function FieldsPanel({
                 key={name}
                 id={`field-${name}`}
                 className={`grid gap-x-3 gap-y-0.5 py-2.5 sm:grid-cols-[9rem_1fr] ${
-                  active ? "-mx-2 rounded-xl bg-brand-50 px-2" : ""
+                  active ? "-mx-2 border-l-2 border-brand-700 bg-brand-50 px-2" : ""
                 }`}
               >
                 <dt className="text-sm text-slate-600">{FIELD_LABELS[name]}</dt>
@@ -247,7 +250,7 @@ export function FieldsPanel({
                       <ConfidenceBadge confidence={f.confidence} />
                     )}
                     {byAdjuster && (
-                      <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-800 ring-1 ring-inset ring-violet-200">
+                      <span className="bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-800 ring-1 ring-violet-200 ring-inset">
                         Entered by adjuster
                       </span>
                     )}
@@ -276,8 +279,10 @@ export function FieldsPanel({
       )}
 
       {fields && fields.missing_information.length > 0 && !editing && (
-        <div className="mt-4 rounded-2xl bg-gradient-to-r from-amber-50/90 to-orange-50/70 p-4 ring-1 ring-white">
-          <h3 className="text-xs font-semibold uppercase text-slate-600">Missing information</h3>
+        <div className="mt-4 border border-amber-200 bg-amber-50 p-4">
+          <h3 className="text-xs font-semibold tracking-wide text-amber-900 uppercase">
+            Missing information
+          </h3>
           <ul className="mt-1 list-disc pl-5 text-sm">
             {fields.missing_information.map((m) => (
               <li key={m}>{FIELD_LABELS[m as FieldName] ?? humanize(m)}</li>

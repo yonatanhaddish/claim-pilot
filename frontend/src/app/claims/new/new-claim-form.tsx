@@ -8,6 +8,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { api } from "@/lib/api";
 
 // Synthetic examples (made-up people, numbers and places) for quick demos.
@@ -62,15 +63,11 @@ export function NewClaimForm() {
 
   return (
     <section aria-labelledby="new-heading" className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 id="new-heading" className="text-2xl font-bold tracking-tight text-slate-900">
-          New claim
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Paste a first notice of loss as the customer wrote it. Personal details are masked before
-          any text is sent to the AI. Use synthetic data only.
-        </p>
-      </div>
+      <PageHeader
+        id="new-heading"
+        title="New claim"
+        description="Paste a first notice of loss as the customer wrote it. Personal details are masked before any text is sent to the AI. Use synthetic data only."
+      />
 
       <form onSubmit={onSubmit} className="card space-y-4">
         <div>
@@ -84,7 +81,7 @@ export function NewClaimForm() {
                 type="button"
                 disabled={busy}
                 onClick={() => setText(ex.text)}
-                className="rounded-full bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-800 ring-1 ring-brand-100 hover:bg-brand-100 disabled:opacity-60"
+                className="border border-brand-200 bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-800 hover:border-brand-400 hover:bg-brand-100 disabled:opacity-60"
               >
                 {ex.label}
               </button>
@@ -113,7 +110,10 @@ export function NewClaimForm() {
         </div>
 
         {error && (
-          <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p
+            role="alert"
+            className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          >
             {error}
           </p>
         )}

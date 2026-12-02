@@ -3,24 +3,24 @@ import type { ClaimStatus } from "@/lib/api";
 import { ACTION_LABELS, LOW_CONFIDENCE, STATUS_LABELS } from "@/lib/format";
 
 const STATUS_STYLES: Record<ClaimStatus, string> = {
-  new: "bg-slate-100 text-slate-700 ring-white",
-  analyzed: "bg-gradient-to-r from-sky-100 to-blue-100 text-blue-800 ring-white",
-  needs_manual_review: "bg-amber-100/80 text-amber-900 ring-white",
-  in_review: "bg-violet-100/80 text-violet-800 ring-white",
-  approved: "bg-gradient-to-r from-emerald-100 to-teal-100 text-emerald-800 ring-white",
+  new: "bg-slate-100 text-slate-700 ring-slate-200",
+  analyzed: "bg-sky-50 text-sky-800 ring-sky-200",
+  needs_manual_review: "bg-amber-50 text-amber-900 ring-amber-200",
+  in_review: "bg-violet-50 text-violet-800 ring-violet-200",
+  approved: "bg-emerald-50 text-emerald-800 ring-emerald-200",
 };
 
 const base =
-  "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 shadow-xs";
+  "inline-flex items-center px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset";
 
 export function StatusBadge({ status }: { status: ClaimStatus }) {
   return <span className={`${base} ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>;
 }
 
 const ACTION_STYLES: Record<string, string> = {
-  priority_handling: "bg-rose-100/80 text-rose-800 ring-white",
-  senior_review: "bg-violet-100/80 text-violet-800 ring-white",
-  verify: "bg-amber-100/80 text-amber-900 ring-white",
+  priority_handling: "bg-rose-50 text-rose-800 ring-rose-200",
+  senior_review: "bg-violet-50 text-violet-800 ring-violet-200",
+  verify: "bg-amber-50 text-amber-900 ring-amber-200",
 };
 
 export function ActionBadge({ action }: { action: string | null }) {
@@ -37,12 +37,12 @@ export function ConfidenceBadge({ confidence }: { confidence: number }) {
   if (confidence < LOW_CONFIDENCE) {
     return (
       <span
-        className={`${base} bg-amber-100/80 text-amber-900 ring-white`}
+        className={`${base} bg-amber-50 text-amber-900 ring-amber-200`}
         title="Low confidence: check this against the original text"
       >
         Low confidence {pct}
       </span>
     );
   }
-  return <span className={`${base} bg-brand-50 text-brand-800 ring-white`}>{pct}</span>;
+  return <span className={`${base} bg-brand-50 text-brand-800 ring-brand-100`}>{pct}</span>;
 }

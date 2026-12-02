@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 
 import { ActionBadge, StatusBadge } from "@/components/badges";
 import { ChevronRightIcon, DocumentIcon, InboxIcon, PhoneIcon, PlusIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
 import { api, type ClaimStatus, type ClaimSummary } from "@/lib/api";
 import { STATUS_LABELS, formatDateTime, humanize } from "@/lib/format";
 
@@ -57,8 +58,11 @@ function FilterTabs({ status }: { status?: ClaimStatus }) {
     ...STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })),
   ];
   return (
-    <nav aria-label="Filter by status" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <ul className="flex w-max gap-2">
+    <nav
+      aria-label="Filter by status"
+      className="-mx-4 overflow-x-auto border-b border-black/10 px-4 sm:mx-0 sm:px-0"
+    >
+      <ul className="flex w-max gap-1">
         {tabs.map((tab) => {
           const active = tab.value === status;
           return (
@@ -67,10 +71,10 @@ function FilterTabs({ status }: { status?: ClaimStatus }) {
                 href={tab.value ? `/claims?status=${tab.value}` : "/claims"}
                 replace
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-all ${
+                className={`-mb-px inline-flex border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
                   active
-                    ? "bg-gradient-to-r from-brand-600 to-brand-800 text-white shadow-md shadow-brand-700/25"
-                    : "border border-white bg-white/70 text-slate-600 shadow-xs backdrop-blur hover:bg-white"
+                    ? "border-brand-700 text-brand-800"
+                    : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900"
                 }`}
               >
                 {tab.label}
@@ -124,24 +128,23 @@ export function ClaimsQueue() {
 
   return (
     <section aria-labelledby="queue-heading" className="space-y-5">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 id="queue-heading" className="text-2xl font-bold tracking-tight text-slate-900">
-            Claim queue
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">AI drafts waiting for a human decision.</p>
-        </div>
-        {claims && (
-          <span className="rounded-full border border-white bg-white/70 px-3 py-1 text-sm font-medium text-slate-600 shadow-xs backdrop-blur">
-            {claims.length} claim{claims.length === 1 ? "" : "s"}
-          </span>
-        )}
-      </div>
+      <PageHeader
+        id="queue-heading"
+        title="Claim queue"
+        description="AI drafts waiting for a human decision."
+        actions={
+          claims && (
+            <span className="border border-black/10 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 tabular-nums">
+              {claims.length} claim{claims.length === 1 ? "" : "s"}
+            </span>
+          )
+        }
+      />
 
       <FilterTabs status={status} />
 
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}
@@ -160,12 +163,12 @@ export function ClaimsQueue() {
       {claims && claims.length > 0 && (
         <>
           {/* phones: one card per claim */}
-          <ul className="space-y-3 md:hidden">
+          <ul className="space-y-2 md:hidden">
             {claims.map((c) => (
               <li key={c.id}>
                 <Link
                   href={`/claims/${c.id}`}
-                  className="card flex items-center gap-3 p-4 transition-all hover:-translate-y-0.5 hover:bg-white/85 sm:p-4"
+                  className="card flex items-center gap-3 p-4 transition-colors hover:border-brand-300 sm:p-4"
                 >
                   <ChannelTile channel={c.channel} />
                   <div className="min-w-0 flex-1 space-y-2">
@@ -179,7 +182,7 @@ export function ClaimsQueue() {
                     </div>
                     {c.flag_count > 0 && <Flags claim={c} />}
                   </div>
-                  <ChevronRightIcon className="h-5 w-5 shrink-0 text-slate-300" />
+                  <ChevronRightIcon className="h-5 w-5 shrink-0 text-slate-400" />
                 </Link>
               </li>
             ))}
@@ -188,7 +191,7 @@ export function ClaimsQueue() {
           {/* desktop: table */}
           <div className="card hidden overflow-hidden p-0 sm:p-0 md:block">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-white bg-white/50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+              <thead className="border-b border-black/10 bg-slate-50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
                 <tr>
                   <th scope="col" className="px-5 py-3">
                     Claim
@@ -210,9 +213,9 @@ export function ClaimsQueue() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/80">
+              <tbody className="divide-y divide-slate-100">
                 {claims.map((c) => (
-                  <tr key={c.id} className="group transition-colors hover:bg-white/70">
+                  <tr key={c.id} className="group transition-colors hover:bg-slate-50">
                     <td className="px-5 py-3.5 font-semibold">
                       <span className="flex items-center gap-3">
                         <ChannelTile channel={c.channel} size="h-9 w-9" />
@@ -240,7 +243,7 @@ export function ClaimsQueue() {
                         href={`/claims/${c.id}`}
                         tabIndex={-1}
                         aria-hidden="true"
-                        className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 opacity-70 group-hover:opacity-100"
+                        className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 group-hover:text-brand-900"
                       >
                         Review
                         <ChevronRightIcon className="h-4 w-4" />

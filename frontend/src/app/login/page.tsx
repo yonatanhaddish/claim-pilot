@@ -12,12 +12,12 @@ export default function LoginPage() {
   return (
     <main className="grid flex-1 lg:grid-cols-2">
       {/* brand panel (large screens) */}
-      <div className="relative m-4 hidden overflow-hidden rounded-[2rem] border border-white/80 bg-gradient-to-br from-white/70 via-sky-50/60 to-brand-100/60 shadow-[0_10px_40px_-12px_rgb(14_116_144/0.2)] backdrop-blur-xl lg:flex lg:flex-col lg:p-12">
+      <div className="relative hidden overflow-hidden border-r border-black/10 bg-white lg:flex lg:flex-col lg:p-12">
         <Link href="/" aria-label="ClaimPilot AI home">
           <Logo />
         </Link>
         {/* my-auto: centred in the space under the logo */}
-        <HeroImage className="mx-auto my-auto w-full max-w-md shadow-xl shadow-brand-900/10" />
+        <HeroImage className="mx-auto my-auto w-full max-w-md" />
       </div>
 
       {/* sign-in form */}

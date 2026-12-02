@@ -70,7 +70,7 @@ export function FindingsPanel({ claim }: { claim: ClaimDetail }) {
         decide.
       </p>
       {claim.policy_status && POLICY_STATUS[claim.policy_status] && (
-        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-2 border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           {POLICY_STATUS[claim.policy_status]}
         </p>
       )}
@@ -80,9 +80,9 @@ export function FindingsPanel({ claim }: { claim: ClaimDetail }) {
       <ul className="mt-2 space-y-2">
         {findings.map((f) => (
           <li key={f.citation} id={`finding-${f.citation.replace(/\W+/g, "-")}`}>
-            <details className="group rounded-md border border-slate-200">
-              <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-sm">
-                <span className="rounded bg-brand-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-800">
+            <details className="group border border-slate-200 open:border-brand-200">
+              <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
+                <span className="bg-brand-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-800">
                   {f.citation}
                 </span>
                 <span className="font-medium">{f.section_title}</span>
@@ -157,7 +157,7 @@ export function ApprovePanel({
 
   if (claim.status === "approved") {
     return (
-      <section className={`${card} border-emerald-200 bg-emerald-50`}>
+      <section className="card border-emerald-200 border-l-4 border-l-emerald-600 bg-emerald-50">
         <h2 className="font-semibold text-emerald-900">Approved</h2>
         <p className="text-sm text-emerald-900">
           This draft was approved by a person. It is final; see the history below.
@@ -200,7 +200,7 @@ export function ApprovePanel({
         Approving records that you checked this draft. It does not decide coverage or a payment.
       </p>
       {needsSupervisor ? (
-        <p className="mt-2 rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-900">
+        <p className="mt-2 border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900">
           This claim is flagged for senior review. A supervisor must approve it.
         </p>
       ) : (
@@ -224,19 +224,22 @@ export function ApprovePanel({
               type="checkbox"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
-              className="mt-1"
+              className="mt-1 accent-brand-700"
             />
             I checked the extracted fields against the original text and reviewed the flags.
           </label>
           {error && (
-            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p
+              role="alert"
+              className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            >
               {error}
             </p>
           )}
           <button
             type="submit"
             disabled={!confirmed || busy || (needsNote && !note.trim())}
-            className="btn bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+            className="btn bg-emerald-600 text-white hover:bg-emerald-700"
           >
             {busy ? "Approving…" : "Approve draft"}
           </button>
@@ -306,7 +309,7 @@ export function AuditTimeline({ events, me }: { events: AuditEvent[]; me: Me }) 
         {events.map((e, i) => (
           <li key={`${e.created_at}-${i}`} className="relative text-sm">
             <span
-              className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-slate-400"
+              className="absolute top-1.5 -left-[1.4rem] h-2.5 w-2.5 bg-brand-700"
               aria-hidden
             />
             <p>

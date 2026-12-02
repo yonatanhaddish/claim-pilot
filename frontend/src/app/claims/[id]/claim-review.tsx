@@ -70,7 +70,7 @@ export function ClaimReview() {
   if (error && !claim) {
     return (
       <div className="space-y-3">
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
         <Link href="/claims" className="text-sm font-medium text-brand-700 hover:underline">
@@ -83,10 +83,10 @@ export function ClaimReview() {
     return (
       <div className="space-y-4" aria-busy="true">
         <p className="sr-only">Loading claim…</p>
-        <div className="h-8 w-48 animate-pulse rounded-lg bg-slate-200/70" />
+        <div className="h-8 w-48 animate-pulse bg-slate-300/60" />
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="card h-80 animate-pulse bg-slate-100/60" />
-          <div className="card h-80 animate-pulse bg-slate-100/60" />
+          <div className="card h-80 animate-pulse" />
+          <div className="card h-80 animate-pulse" />
         </div>
       </div>
     );
@@ -139,7 +139,7 @@ export function ClaimReview() {
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   {claim.claim_number}
                 </h1>
                 <StatusBadge status={claim.status} />
@@ -169,7 +169,7 @@ export function ClaimReview() {
 
       <div
         role="note"
-        className="flex gap-3 rounded-3xl border border-white/80 bg-gradient-to-r from-amber-50/90 to-orange-50/80 px-4 py-3.5 text-sm font-medium text-amber-950 shadow-sm backdrop-blur"
+        className="flex gap-3 border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3.5 text-sm font-medium text-amber-950"
       >
         <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
         <p>
@@ -185,14 +185,14 @@ export function ClaimReview() {
       {claim.status_reason && (
         <p
           role="alert"
-          className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-300"
+          className="border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
         >
           <span className="font-semibold text-slate-900">Needs manual review: </span>
           {claim.status_reason}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}
@@ -209,19 +209,19 @@ export function ClaimReview() {
                   type="button"
                   onClick={() => setShowMasked((v) => !v)}
                   aria-pressed={showMasked}
-                  className="text-sm text-brand-700 hover:underline"
+                  className="text-sm font-medium text-brand-700 hover:underline"
                 >
                   {showMasked ? "Show original" : "Show masked version"}
                 </button>
               )}
             </div>
-            <p className="mb-2 text-xs text-slate-500">
+            <p className="mt-1 mb-3 text-xs text-slate-500">
               {showMasked
                 ? "Names, phone numbers, emails, plates, policy numbers and postal codes were replaced before any AI call."
                 : "Highlighted text is the evidence for an extracted field. Click it to see which one."}
             </p>
             {showMasked ? (
-              <div className="max-h-[32rem] overflow-y-auto rounded-2xl bg-white/70 p-4 font-mono text-sm leading-7 whitespace-pre-wrap ring-1 ring-slate-100">
+              <div className="max-h-[32rem] overflow-y-auto border border-slate-200 bg-slate-50 p-4 font-mono text-sm leading-7 whitespace-pre-wrap">
                 {claim.masked_text}
               </div>
             ) : (

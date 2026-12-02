@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 
 import { AlertIcon, ClockIcon, CoinIcon, ShieldIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
 import { api, type Metrics } from "@/lib/api";
 import { STATUS_LABELS, formatUsd, humanize } from "@/lib/format";
 
@@ -28,7 +29,7 @@ function Stat({
         <Icon className="h-5 w-5" />
       </span>
       <dt className="mt-4 text-sm text-slate-600">{label}</dt>
-      <dd className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+      <dd className="mt-1 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
         {value}
       </dd>
       {hint && <dd className="mt-1 text-xs text-slate-500">{hint}</dd>}
@@ -51,7 +52,7 @@ export function MetricsView() {
 
   if (error) {
     return (
-      <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+      <p role="alert" className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
         {error}
       </p>
     );
@@ -60,12 +61,10 @@ export function MetricsView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">AI metrics</h1>
-        <p className="text-sm text-slate-600">
-          All time, from the telemetry saved with every AI call.
-        </p>
-      </div>
+      <PageHeader
+        title="AI metrics"
+        description="All time, from the telemetry saved with every AI call."
+      />
 
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
@@ -98,22 +97,24 @@ export function MetricsView() {
         <h2 id="status-heading" className="font-semibold text-slate-900">
           Claims by status ({m.claims_total})
         </h2>
-        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <ul className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-5">
           {Object.entries(m.claims_by_status).map(([status, n]) => (
-            <li key={status}>
-              {STATUS_LABELS[status as keyof typeof STATUS_LABELS] ?? humanize(status)}:{" "}
-              <span className="font-semibold tabular-nums">{n}</span>
+            <li key={status} className="border border-slate-200 bg-slate-50 px-3 py-2">
+              <span className="block text-xs text-slate-500">
+                {STATUS_LABELS[status as keyof typeof STATUS_LABELS] ?? humanize(status)}
+              </span>
+              <span className="text-lg font-semibold text-slate-900 tabular-nums">{n}</span>
             </li>
           ))}
         </ul>
       </section>
 
       <section aria-labelledby="steps-heading" className="card overflow-x-auto p-0 sm:p-0">
-        <h2 id="steps-heading" className="px-4 pt-4 font-semibold">
+        <h2 id="steps-heading" className="px-4 pt-4 font-semibold text-slate-900 sm:px-6 sm:pt-6">
           By step, model and prompt version
         </h2>
         <table className="mt-2 w-full text-left text-sm">
-          <thead className="border-y border-white bg-white/50 text-xs text-slate-500 uppercase">
+          <thead className="border-y border-black/10 bg-slate-50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
             <tr>
               <th scope="col" className="px-4 py-2">
                 Step
@@ -138,7 +139,7 @@ export function MetricsView() {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/80 tabular-nums">
+          <tbody className="divide-y divide-slate-100 tabular-nums">
             {m.by_step.map((s) => (
               <tr key={`${s.step}-${s.model}-${s.prompt_version}`}>
                 <td className="px-4 py-2">{humanize(s.step)}</td>
