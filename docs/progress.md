@@ -157,6 +157,7 @@
 - Restyled: status/flag badges (flat, bordered), underline status tabs, tables, review panels, alerts, progress tracker, metrics status tiles, login brand panel. No behaviour changes.
 - Follow-up: account area redone (`components/account.tsx`). Sidebar: avatar, readable name (`displayName()` in `lib/format.ts`, tested), full email, role badge (hidden when the name already says the role) and a full-width "Sign out" button. Phones/tablets: the avatar in the top bar opens a small account panel (closes on outside click or Escape). Queue table: claim numbers and dates no longer wrap; the Channel and Review columns show from 1280 px (the icon names the channel for screen readers otherwise).
 - Follow-up: phone transcripts on the review screen are shown as a chat ("AI agent" left, "Caller" right) via `chatTurns()` in `lib/evidence.ts` (tested; written claims keep the plain layout). Evidence highlights are now highlighter-yellow so they show inside both bubble colours. Content starts next to the sidebar on wide screens; the dev-only Next.js badge moved to the bottom-right.
+- README screenshots: claim queue, phone-claim review (chat transcript) and metrics added; landing and login retaken in the new style (all from the production build with synthetic data).
 - Checked: lint, `tsc`, 13 tests, build; headless-Chrome screenshots of queue/review/new/metrics at 390-1920 px wide with a fake session and mocked API (synthetic data, no real services): no horizontal overflow, no errors.
 
 ### 2026-12-01: Phase 11 parts 1-2 (README + ADRs)

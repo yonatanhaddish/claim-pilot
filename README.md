@@ -68,11 +68,19 @@ Any AI failure or invalid output → status **needs manual review**, with the re
 
 ## Screenshots
 
+**Review screen (phone claim):** the call transcript as a chat with evidence highlighted, the AI's extracted fields with confidence and the quote behind each one.
+
+![Review screen of a phone claim](docs/images/review-phone-claim.png)
+
+| Claim queue | AI metrics |
+|---|---|
+| ![Claim queue](docs/images/claim-queue.png) | ![AI metrics](docs/images/metrics.png) |
+
 | Phone | Login |
 |---|---|
 | <img src="docs/images/landing-phone.png" alt="Landing page on a phone" width="260"> | <img src="docs/images/login-desktop.png" alt="Login page" width="520"> |
 
-<!-- TODO: add screenshots of the claim queue, the review screen (evidence highlights, flags, citations) and metrics. -->
+<sub>Dashboard screenshots use synthetic demo claims.</sub>
 
 ## Tech stack
 

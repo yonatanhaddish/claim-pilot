@@ -20,7 +20,7 @@ import { ClaimProgress } from "@/components/claim-progress";
 import { AlertIcon, ArrowLeftIcon, DocumentIcon, PhoneIcon } from "@/components/icons";
 import { api, type ClaimDetail, type ClaimExtraction, type FieldName } from "@/lib/api";
 import { findQuote, type Span } from "@/lib/evidence";
-import { ADJUSTER_EVIDENCE, FIELD_ORDER, formatDateTime, formatUsd } from "@/lib/format";
+import { ADJUSTER_EVIDENCE, FIELD_ORDER, formatDateTime, formatUsd, humanize } from "@/lib/format";
 
 import { EvidenceText } from "./evidence-text";
 import { FieldsPanel } from "./fields-panel";
@@ -144,8 +144,8 @@ export function ClaimReview() {
                 </h1>
                 <StatusBadge status={claim.status} />
               </div>
-              <p className="mt-1 text-sm text-slate-500 capitalize">
-                {claim.channel} · created {formatDateTime(claim.created_at)}
+              <p className="mt-1 text-sm text-slate-500">
+                {humanize(claim.channel)} · Created {formatDateTime(claim.created_at)}
               </p>
             </div>
           </div>
