@@ -4,7 +4,7 @@
 
 ## Current state
 - **Current phase:** Phase 11 in progress: README + ADRs done (2026-12-01); demo script and public-demo extras next
-- **Next up:** Phase 11 parts 3-4 (user: "later"): `docs/demo-script.md` + video; optional public-demo extras (caller-ID code delivery for synthetic policies, a daily call cap, Twilio upgrade + always-on Render); screenshots of the signed-in screens for the README
+- **Next up:** the user records the demo video from `docs/demo-script.md` (then link it in the README); optional public-demo extras (caller-ID code delivery for synthetic policies, a daily call cap, Twilio upgrade + always-on Render)
 - **Blockers / needs user action:** none. Twilio is a trial: only the user's verified phone can call, and codes go to `VOICE_DEMO_PHONE`. Public sign-ups: OFF (verified 2026-11-24 via /auth/v1/settings). Demo password: changed to a strong one (2026-11-24, `python -m scripts.set_demo_password`).
 - **Deferred ADRs:** done (2026-12-01), see `docs/adr/README.md`.
 
@@ -144,8 +144,9 @@
 ## Phase 11 checklist
 - [x] `docs/adr/`: 10 ADRs + index (the build plan's 3: human approval, rules + LLM hybrid, pgvector; plus the 7 deferred: regex PII masking, roles in the API, separate test project, own migration runner, audit-log reset exception, voice PII exception, caller identity by text code)
 - [x] `README.md` rewritten for recruiters: pitch, live link, eval metrics table at the top, architecture diagram, how it works, responsible-AI table, screenshots (`docs/images/`, public pages), stack, layout, local setup (Windows + macOS/Linux), limitations, doc links; all links checked
-- [ ] Screenshots of the signed-in screens (queue, review, metrics); needs the user's login
-- [ ] `docs/demo-script.md` + 2-minute video link in the README
+- [x] Screenshots of the signed-in screens (queue, phone-claim review, metrics), from the production build with synthetic data (2026-12-02)
+- [x] `docs/demo-script.md`: about 3 minutes, the build plan's 6 beats, with a pre-recording checklist and troubleshooting (2026-12-02)
+- [ ] Record the video (user) and link it in the README (replace "demo video: *coming soon*")
 - [ ] Optional public-demo extras
 - [ ] Commit (parts 1-2 committed)
 

@@ -149,4 +149,5 @@ More: [backend/scripts.md](backend/scripts.md) · [docs/deployment.md](docs/depl
 
 - [Architecture](docs/architecture.md) and [decision records](docs/adr/README.md): why each design choice was made
 - [Evaluation report](evals/results/latest.md) and [how evals work](evals/README.md)
+- [Demo script](docs/demo-script.md): a 3-minute walkthrough of every feature
 - [Deployment](docs/deployment.md) · [Voice setup](docs/voice.md) · [Build plan](docs/build-plan.md) · [Progress log](docs/progress.md)
