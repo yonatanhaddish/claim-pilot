@@ -89,6 +89,14 @@
   @apply w-full border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none;
 }
 
+/* Still scrolls (swipe, trackpad, keyboard) but shows no scrollbar: for the status tabs on phones. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /*
  * Design choice: square corners everywhere (cards, buttons, inputs, badges,
  * images). One rule here instead of editing every `rounded-*` class, so it's

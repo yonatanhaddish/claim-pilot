@@ -70,7 +70,7 @@ function FilterTabs({ status }: { status?: ClaimStatus }) {
   return (
     <nav
       aria-label="Filter by status"
-      className="-mx-4 overflow-x-auto border-b border-black/10 px-4 sm:mx-0 sm:px-0"
+      className="-mx-4 no-scrollbar overflow-x-auto overflow-y-hidden border-b border-black/10 px-4 sm:mx-0 sm:px-0"
     >
       <ul className="flex w-max gap-1">
         {tabs.map((tab) => {
