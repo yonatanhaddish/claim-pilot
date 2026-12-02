@@ -1,4 +1,4 @@
-import { findQuote, segmentText } from "./evidence";
+import { chatTurns, findQuote, segmentText } from "./evidence";
 
 const TEXT =
   "Yesterday around 5:30 pm I was stopped at a red light on King St W when a " +
@@ -48,5 +48,33 @@ describe("segmentText", () => {
 
   it("returns one plain segment when nothing is highlighted", () => {
     expect(segmentText("hello", {})).toEqual([{ text: "hello", start: 0, fields: [] }]);
+  });
+});
+
+describe("chatTurns", () => {
+  const transcript = "Agent: Hello.\nCaller: My car was hit\nyesterday.\nAgent: Thanks.";
+
+  it("splits a phone transcript into speaker turns, dropping the prefixes", () => {
+    const turns = chatTurns(segmentText(transcript, {}));
+    expect(turns?.map((t) => t.speaker)).toEqual(["agent", "caller", "agent"]);
+    expect(turns?.map((t) => t.pieces.map((p) => p.text).join(""))).toEqual([
+      "Hello.",
+      "My car was hit\nyesterday.",
+      "Thanks.",
+    ]);
+  });
+
+  it("keeps highlights, with offsets pointing into the full text", () => {
+    const start = transcript.indexOf("hit");
+    const spans = { damage: { start, end: start + "hit\nyesterday".length } };
+    const caller = chatTurns(segmentText(transcript, spans))![1];
+    const marked = caller.pieces.filter((p) => p.fields.includes("damage"));
+    expect(marked.map((p) => p.text)).toEqual(["hit", "yesterday"]);
+    for (const p of marked) expect(transcript.slice(p.start, p.start + p.text.length)).toBe(p.text);
+  });
+
+  it("returns null for written claims", () => {
+    expect(chatTurns(segmentText("Someone stole my car.\nPlease call me.", {}))).toBeNull();
+    expect(chatTurns(segmentText("Agent: only one line", {}))).toBeNull();
   });
 });

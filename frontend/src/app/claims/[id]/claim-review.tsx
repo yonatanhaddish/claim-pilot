@@ -202,7 +202,11 @@ export function ClaimReview() {
           <section aria-labelledby="text-heading" className="card">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="text-heading" className="font-semibold text-slate-900">
-                {showMasked ? "What the AI saw (personal details masked)" : "Original claim text"}
+                {showMasked
+                  ? "What the AI saw (personal details masked)"
+                  : claim.channel === "voice"
+                    ? "Call transcript"
+                    : "Original claim text"}
               </h2>
               {claim.masked_text && (
                 <button

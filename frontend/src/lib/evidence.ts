@@ -59,3 +59,48 @@ export function segmentText(text: string, spans: Record<string, Span>): Segment[
   }
   return segments;
 }
+
+/** One turn of a phone transcript: who spoke, and their words (highlights kept). */
+export type ChatTurn = { speaker: "agent" | "caller"; pieces: Segment[] };
+
+const SPEAKER = /^(Agent|Caller):[ \t]*/;
+
+/**
+ * Phone transcripts are saved as "Agent: …" / "Caller: …" lines. This splits the
+ * highlighted segments into speaker turns (a line without a prefix continues the
+ * previous turn). Returns null for anything that isn't such a transcript, so
+ * written claims keep their plain layout.
+ */
+export function chatTurns(segments: Segment[]): ChatTurn[] | null {
+  // 1. split segments at line breaks, keeping each piece's offset in the full text
+  const lines: Segment[][] = [[]];
+  for (const seg of segments) {
+    let offset = 0;
+    seg.text.split("\n").forEach((part, i) => {
+      if (i > 0) lines.push([]);
+      if (part) lines[lines.length - 1].push({ ...seg, text: part, start: seg.start + offset });
+      offset += part.length + 1;
+    });
+  }
+
+  // 2. group lines into turns by their "Agent:" / "Caller:" prefix
+  const turns: ChatTurn[] = [];
+  for (const line of lines) {
+    if (line.length === 0) continue;
+    const match = SPEAKER.exec(line[0].text);
+    if (match) {
+      const first = line[0];
+      const rest = first.text.slice(match[0].length);
+      const pieces = rest
+        ? [{ ...first, text: rest, start: first.start + match[0].length }, ...line.slice(1)]
+        : line.slice(1);
+      turns.push({ speaker: match[1] === "Agent" ? "agent" : "caller", pieces });
+    } else if (turns.length > 0) {
+      const last = turns[turns.length - 1];
+      last.pieces.push({ text: "\n", start: line[0].start - 1, fields: [] }, ...line);
+    } else {
+      return null; // text before any speaker: not a transcript
+    }
+  }
+  return turns.length >= 2 ? turns : null;
+}
